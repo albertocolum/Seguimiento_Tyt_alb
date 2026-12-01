@@ -120,6 +120,47 @@
 
   </div>
 
+  <!-- MODAL OBLIGATORIO PARA ESTABLECER NUEVA CONTRASEÑA AL ACCEDER -->
+  <div id="changePasswordModal" class="fixed inset-0 bg-stone-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl border border-stone-200 w-full max-w-md p-6 space-y-4">
+
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="text-base font-bold text-stone-900 flex items-center gap-2">
+          <i data-lucide="key-round" class="w-5 h-5 text-brand-accent"></i> Establece tu Nueva Contraseña
+        </h3>
+        <button type="button" onclick="cancelPasswordChangeAndLogout()" class="text-stone-400 hover:text-stone-600" title="Cerrar sesión">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-stone-600 leading-relaxed">
+        Has accedido con la contraseña inicial (1234567). Escribe una contraseña nueva para tu cuenta antes de continuar.
+      </p>
+
+      <div id="change-pw-alert" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+
+      <form id="changePasswordForm" onsubmit="handleSaveNewPassword(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">Nueva Contraseña *</label>
+          <input type="password" id="newPassword" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full px-3 py-2 border rounded-xl text-xs bg-white focus:ring-2 focus:ring-brand-accent focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">Confirmar Nueva Contraseña *</label>
+          <input type="password" id="confirmNewPassword" required minlength="6" placeholder="Repite la nueva contraseña" class="w-full px-3 py-2 border rounded-xl text-xs bg-white focus:ring-2 focus:ring-brand-accent focus:outline-none">
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="cancelPasswordChangeAndLogout()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 text-stone-600 hover:bg-stone-200 transition-all">Salir</button>
+          <button type="submit" id="saveNewPassBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-brand-dark hover:bg-brand-hover text-white transition-all shadow-sm flex items-center gap-1.5">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i> Guardar Contraseña
+          </button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
   <!-- MODAL DE CONTACTO CON EL ADMINISTRADOR -->
   <div id="adminModal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-2xl shadow-2xl border border-stone-200 w-full max-w-md p-6 space-y-4">
@@ -177,8 +218,140 @@
     const auth = firebase.auth();
     const db = firebase.database();
 
-    auth.onAuthStateChanged(user => {
-      if (user) {
+    const INITIAL_PASSWORD = "1234567";
+    let currentLoginPasswordUsed = "";
+    let isSavingPassword = false;
+    let mustChangePasswordActive = false;
+
+    function getCompletedStorageKey(uid) {
+      return `tyto_password_changed_${uid}`;
+    }
+
+    function hasAlreadyChangedPasswordLocally(uid) {
+      if (!uid) return false;
+      try {
+        return localStorage.getItem(getCompletedStorageKey(uid)) === 'true';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function markPasswordChangedLocally(uid) {
+      if (!uid) return;
+      try {
+        localStorage.setItem(getCompletedStorageKey(uid), 'true');
+      } catch (_) {}
+    }
+
+    async function shouldForcePasswordChange(user, typedPassword = "") {
+      if (!user) return false;
+
+      if (typedPassword && typedPassword === INITIAL_PASSWORD) {
+        return true;
+      }
+
+      if (hasAlreadyChangedPasswordLocally(user.uid)) {
+        return false;
+      }
+
+      try {
+        const snap = await db.ref(`usuarios/${user.uid}/mustChangePassword`).once('value');
+        if (snap.exists() && snap.val() === true) {
+          return true;
+        }
+      } catch (_) {}
+
+      return false;
+    }
+
+    function openChangePasswordModal() {
+      mustChangePasswordActive = true;
+      document.getElementById('changePasswordForm').reset();
+      document.getElementById('change-pw-alert').classList.add('hidden');
+      document.getElementById('changePasswordModal').classList.remove('hidden');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function showChangePwAlert(msg, isError = true) {
+      const box = document.getElementById('change-pw-alert');
+      box.textContent = msg;
+      box.classList.remove('hidden', 'bg-rose-100', 'text-rose-800', 'bg-emerald-100', 'text-emerald-800');
+      box.classList.add(isError ? 'bg-rose-100' : 'bg-emerald-100', isError ? 'text-rose-800' : 'text-emerald-800');
+    }
+
+    async function cancelPasswordChangeAndLogout() {
+      mustChangePasswordActive = false;
+      document.getElementById('changePasswordModal').classList.add('hidden');
+      try {
+        await auth.signOut();
+      } catch (_) {}
+    }
+
+    async function handleSaveNewPassword(e) {
+      e.preventDefault();
+      const newPass = document.getElementById('newPassword').value;
+      const confirmPass = document.getElementById('confirmNewPassword').value;
+      const btn = document.getElementById('saveNewPassBtn');
+      const user = auth.currentUser;
+
+      if (!user) {
+        showChangePwAlert('Sesión no encontrada. Vuelve a iniciar sesión.');
+        return;
+      }
+      if (newPass.length < 6) {
+        showChangePwAlert('La contraseña debe tener al menos 6 caracteres.');
+        return;
+      }
+      if (newPass !== confirmPass) {
+        showChangePwAlert('Las dos contraseñas no coinciden.');
+        return;
+      }
+      if (newPass === INITIAL_PASSWORD || (currentLoginPasswordUsed && newPass === currentLoginPasswordUsed)) {
+        showChangePwAlert('Debes elegir una contraseña distinta a 1234567.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Guardando...';
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      isSavingPassword = true;
+
+      try {
+        await user.updatePassword(newPass);
+        markPasswordChangedLocally(user.uid);
+        try {
+          await db.ref(`usuarios/${user.uid}`).update({
+            email: user.email || '',
+            mustChangePassword: false,
+            updatedAt: new Date().toISOString()
+          });
+        } catch (_) {}
+
+        mustChangePasswordActive = false;
+        showChangePwAlert('¡Contraseña actualizada! Entrando al sistema...', false);
+        setTimeout(() => {
+          window.location.href = 'dashboard.html';
+        }, 700);
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5"></i> Guardar Contraseña';
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+        isSavingPassword = false;
+
+        if (err.code === 'auth/requires-recent-login') {
+          showChangePwAlert('Por seguridad, cierra sesión y vuelve a entrar para cambiar la contraseña.');
+        } else {
+          showChangePwAlert('No se pudo actualizar la contraseña: ' + err.message);
+        }
+      }
+    }
+
+    auth.onAuthStateChanged(async user => {
+      if (!user || isSavingPassword || mustChangePasswordActive) return;
+      const forceChange = await shouldForcePasswordChange(user, currentLoginPasswordUsed);
+      if (forceChange) {
+        openChangePasswordModal();
+      } else {
         window.location.href = 'dashboard.html';
       }
     });
@@ -212,13 +385,22 @@
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
       const btn = document.getElementById('loginBtn');
+      currentLoginPasswordUsed = password;
 
       btn.disabled = true;
       btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Verificando...';
       lucide.createIcons();
 
       auth.signInWithEmailAndPassword(email, password)
-        .then(() => {
+        .then(async cred => {
+          const forceChange = await shouldForcePasswordChange(cred.user, password);
+          if (forceChange) {
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="log-in" class="w-4 h-4"></i> Entrar al Sistema';
+            lucide.createIcons();
+            openChangePasswordModal();
+            return;
+          }
           showAlert('¡Acceso correcto! Redirigiendo...', false);
           setTimeout(() => { window.location.href = 'dashboard.html'; }, 800);
         })
