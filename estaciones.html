@@ -221,11 +221,19 @@
           </button>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
           <div>
             <label class="block text-xs font-bold text-stone-600 mb-1">Estación de Muestreo *</label>
             <select id="ringStationSelect" required class="w-full px-3 py-2 border rounded-xl text-xs font-bold bg-white text-brand-dark">
               <!-- Se rellena dinámicamente -->
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-stone-600 mb-1">Tipo de Registro *</label>
+            <select id="ringCaptureTypeInput" required class="w-full px-3 py-2 border rounded-xl text-xs font-bold bg-white text-stone-800">
+              <option value="Anillamiento nuevo">🟢 Anillamiento nuevo</option>
+              <option value="Recuperación">🟣 Recuperación</option>
+              <option value="Control">🟠 Control</option>
             </select>
           </div>
           <div>
@@ -337,6 +345,12 @@
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <input type="text" id="stationSearchInput" oninput="renderStationRings()" placeholder="Buscar anilla, PVC o estación..." class="px-3 py-1.5 border rounded-xl text-xs bg-white w-52">
+          <select id="stationCaptureFilter" onchange="renderStationRings()" class="px-3 py-1.5 border rounded-xl text-xs bg-white font-bold text-stone-800">
+            <option value="ALL">Todos los tipos</option>
+            <option value="Anillamiento nuevo">🟢 Anillamiento nuevo</option>
+            <option value="Recuperación">🟣 Recuperación</option>
+            <option value="Control">🟠 Control</option>
+          </select>
           <select id="stationRingFilter" onchange="renderStationRings()" class="px-3 py-1.5 border rounded-xl text-xs bg-white font-bold text-brand-dark">
             <option value="ALL">Todas las estaciones</option>
           </select>
@@ -478,6 +492,39 @@
         }
       }
       return fallback;
+    }
+
+    function getCaptureTypeStyle(rec) {
+      const raw = String(
+        pickFirst(rec, ['captureType', 'tipoCaptura', 'recordType', 'tipoRegistro', 'tipo'], 'Anillamiento nuevo')
+      )
+        .trim()
+        .toLowerCase();
+
+      if (raw.includes('recuper')) {
+        return {
+          label: 'Recuperación',
+          rowClass: 'bg-violet-50/90 border-violet-300 hover:border-violet-500',
+          badgeClass: 'bg-violet-600 text-white',
+          chipClass: 'bg-violet-100 text-violet-900 border border-violet-300'
+        };
+      }
+
+      if (raw.includes('control')) {
+        return {
+          label: 'Control',
+          rowClass: 'bg-orange-50/90 border-orange-300 hover:border-orange-500',
+          badgeClass: 'bg-orange-600 text-white',
+          chipClass: 'bg-orange-100 text-orange-900 border border-orange-300'
+        };
+      }
+
+      return {
+        label: 'Anillamiento nuevo',
+        rowClass: 'bg-emerald-50/90 border-emerald-300 hover:border-emerald-500',
+        badgeClass: 'bg-emerald-700 text-white',
+        chipClass: 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+      };
     }
 
     function formatDateToDDMMYYYY(dateStr) {
@@ -625,6 +672,7 @@
       if (resetFields) {
         editingControlKey = null;
         document.getElementById('stationRingForm').reset();
+        document.getElementById('ringCaptureTypeInput').value = 'Anillamiento nuevo';
         document.getElementById('ringDateInput').value = new Date().toISOString().split('T')[0];
         document.getElementById('ring-form-title').innerHTML = '<i data-lucide="feather" class="w-4 h-4 text-brand-accent"></i> Ficha de Control / Anillamiento en Estación';
         document.getElementById('save-ring-btn-text').textContent = 'Guardar en controles_estaciones';
@@ -641,6 +689,7 @@
       }
       editingControlKey = null;
       document.getElementById('stationRingForm').reset();
+      document.getElementById('ringCaptureTypeInput').value = 'Anillamiento nuevo';
       document.getElementById('ringDateInput').value = new Date().toISOString().split('T')[0];
       document.getElementById('ring-form-title').innerHTML = '<i data-lucide="feather" class="w-4 h-4 text-brand-accent"></i> Ficha de Control / Anillamiento en Estación';
       document.getElementById('save-ring-btn-text').textContent = 'Guardar en controles_estaciones';
@@ -661,6 +710,7 @@
       const matchedKey = findMatchingStationKey(r) || '';
       populateRingStationDropdown(matchedKey);
 
+      const capStyle = getCaptureTypeStyle(r);
       const metal = pickFirst(r, ['metalRing', 'anilla', 'anillaMetalica', 'ringCode'], '');
       const pvc = pickFirst(r, ['pvcRing', 'pvc', 'anillaPvc', 'pvcCode'], '');
       const dateVal = pickFirst(r, ['ringDate', 'fecha', 'date'], '');
@@ -677,6 +727,7 @@
       const p8SecVal = pickFirst(r, ['p8SecondaryLength', 'p8_2'], '');
       const notesVal = pickFirst(r, ['notes', 'observaciones', 'notas', 'lastObservation'], '');
 
+      document.getElementById('ringCaptureTypeInput').value = capStyle.label;
       document.getElementById('ringMetalInput').value = metal;
       document.getElementById('ringPvcInput').value = pvc;
       document.getElementById('ringDateInput').value = dateVal;
@@ -715,6 +766,7 @@
         return;
       }
 
+      const captureType = document.getElementById('ringCaptureTypeInput').value;
       const metalRing = document.getElementById('ringMetalInput').value.trim().toUpperCase();
       const pvcRing = document.getElementById('ringPvcInput').value.trim().toUpperCase();
       const ringDate = document.getElementById('ringDateInput').value;
@@ -732,9 +784,9 @@
       const notes = document.getElementById('ringNotesInput').value.trim();
 
       const stationId = (st.stationId || stKey).toUpperCase();
-      const actionLabel = editingControlKey ? 'actualizar el control en estación' : 'guardar el control en estación';
+      const actionLabel = editingControlKey ? 'actualizar el registro en estación' : 'guardar el registro en estación';
       const agreed = await askSaveConfirmation(
-        `Vas a ${actionLabel} para [${metalRing}] en la estación "${stationId}". ¿Estás de acuerdo?`
+        `Vas a ${actionLabel} (${captureType}) para [${metalRing}] en la estación "${stationId}". ¿Estás de acuerdo?`
       );
       if (!agreed) {
         showToast('Guardado cancelado. No se modificaron los datos.', 'info', 2200);
@@ -749,6 +801,7 @@
         stationKey: stKey,
         stationId,
         stationName: st.stationName || '',
+        captureType,
         metalRing,
         pvcRing,
         ringDate,
@@ -773,7 +826,7 @@
         : db.ref('controles_estaciones').push();
 
       ref.set(payload).then(() => {
-        showToast('Control guardado en controles_estaciones.', 'success', 2400);
+        showToast(`${captureType} guardado en controles_estaciones.`, 'success', 2400);
         collapseStationRingForm(true);
       }).catch(err => {
         showToast('Error al guardar en controles_estaciones: ' + err.message, 'error', 4500);
@@ -924,21 +977,22 @@
         const ringsPreviewHtml = stControls.length > 0
           ? `<div class="mt-2.5 pt-2.5 border-t border-stone-100 space-y-1.5">
                <div class="flex justify-between items-center text-[11px] font-bold text-stone-600">
-                 <span>Controles (${stControls.length})</span>
+                 <span>Registros (${stControls.length})</span>
                  <button type="button" onclick="filterRingsByStation('${key}')" class="text-brand-dark hover:text-brand-accent underline">Ver detalle</button>
                </div>
-               <div class="flex flex-wrap gap-1.5">
-                 ${stControls.slice(0, 6).map(r => {
+               <div class="flex flex-wrap gap-1.5 items-center">
+                 ${stControls.slice(0, 5).map(r => {
+                   const capStyle = getCaptureTypeStyle(r);
                    const mRing = pickFirst(r, ['metalRing', 'anilla', 'anillaMetalica', 'ringCode'], '');
                    const pRing = pickFirst(r, ['pvcRing', 'pvc', 'anillaPvc', 'pvcCode'], '');
                    const labelChip = mRing || pRing || r.key;
-                   return `<span class="metal-ring-badge text-[11px]">${labelChip}</span>${(mRing && pRing) ? `<span class="pvc-badge text-[10px]">${pRing}</span>` : ''}`;
+                   return `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${capStyle.chipClass}">${capStyle.label}</span><span class="metal-ring-badge text-[11px]">${labelChip}</span>${(mRing && pRing) ? `<span class="pvc-badge text-[10px]">${pRing}</span>` : ''}`;
                  }).join('')}
-                 ${stControls.length > 6 ? `<span class="text-[11px] text-stone-400 font-semibold">+${stControls.length - 6} más</span>` : ''}
+                 ${stControls.length > 5 ? `<span class="text-[11px] text-stone-400 font-semibold">+${stControls.length - 5} más</span>` : ''}
                </div>
              </div>`
           : `<div class="mt-2.5 pt-2 border-t border-stone-100 flex justify-between items-center text-[11px] text-stone-400">
-               <span>Sin controles registrados aún.</span>
+               <span>Sin registros aún.</span>
                <button type="button" onclick="openNewStationRingForm('${key}')" class="text-brand-dark hover:text-brand-accent font-bold underline">+ Anillar</button>
              </div>`;
 
@@ -1019,17 +1073,20 @@
     function renderStationRings() {
       const container = document.getElementById('station-rings-container');
       const selectedStationKey = document.getElementById('stationRingFilter').value;
+      const selectedCapture = document.getElementById('stationCaptureFilter').value;
       const selectedYear = document.getElementById('stationYearFilter').value;
       const searchQuery = document.getElementById('stationSearchInput').value.trim().toUpperCase();
 
       const entries = Object.entries(controlsCache || {}).map(([key, val]) => ({
         key,
         ...val,
-        _matchedStationKey: findMatchingStationKey(val)
+        _matchedStationKey: findMatchingStationKey(val),
+        _captureStyle: getCaptureTypeStyle(val)
       }));
 
       const filtered = entries.filter(r => {
         const matchesStation = (selectedStationKey === 'ALL') || (r._matchedStationKey === selectedStationKey);
+        const matchesCapture = (selectedCapture === 'ALL') || (r._captureStyle.label === selectedCapture);
         const dateVal = pickFirst(r, ['ringDate', 'fecha', 'date', 'createdAt'], '');
         const y = extractYear(dateVal);
         const matchesYear = (selectedYear === 'ALL' || y === selectedYear);
@@ -1043,10 +1100,11 @@
           metal.includes(searchQuery) ||
           pvc.includes(searchQuery) ||
           stRef.includes(searchQuery) ||
+          r._captureStyle.label.toUpperCase().includes(searchQuery) ||
           notes.includes(searchQuery) ||
           r.key.toUpperCase().includes(searchQuery);
 
-        return matchesStation && matchesYear && matchesQuery;
+        return matchesStation && matchesCapture && matchesYear && matchesQuery;
       });
 
       if (filtered.length === 0) {
@@ -1062,6 +1120,7 @@
 
       let html = '';
       filtered.forEach(r => {
+        const capStyle = r._captureStyle;
         const st = r._matchedStationKey ? stationsCache[r._matchedStationKey] : null;
         const stLabel = st
           ? (st.stationName ? `${st.stationId || r._matchedStationKey} — ${st.stationName}` : (st.stationId || r._matchedStationKey))
@@ -1092,24 +1151,25 @@
         const safeDeleteLabel = (metal || pvc || r.key).replace(/'/g, "\\'");
 
         html += `
-          <div class="bg-white border border-stone-200 rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-3 hover:shadow-xs transition-all">
+          <div class="border rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-3 hover:shadow-xs transition-all ${capStyle.rowClass}">
             <div class="flex items-center gap-2.5 flex-wrap">
-              <span class="px-2 py-0.5 rounded bg-brand-dark/10 text-brand-dark font-bold text-[11px]">${stLabel}</span>
+              <span class="px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase ${capStyle.badgeClass}">${capStyle.label}</span>
+              <span class="px-2 py-0.5 rounded bg-white/80 text-brand-dark font-bold text-[11px] border border-stone-200">${stLabel}</span>
               ${euringVal ? `<span class="px-2.5 py-1 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">${euringVal}</span>` : ''}
               ${metal ? `<span class="metal-ring-badge text-sm">${metal}</span>` : `<span class="px-2 py-0.5 rounded bg-stone-100 text-stone-600 font-mono text-xs font-bold">${r.key}</span>`}
               ${pvc ? `<span class="pvc-badge text-xs">${pvc}</span>` : ''}
             </div>
-            <div class="flex items-center gap-3 flex-wrap text-xs text-stone-600">
+            <div class="flex items-center gap-3 flex-wrap text-xs text-stone-700">
               ${dateVal ? `<span>Fecha: <strong>${formatDateToDDMMYYYY(dateVal)}</strong>${timeVal ? ` (${timeVal})` : ''}</span>` : ''}
               ${sexVal ? `<span>Sexo: <strong>${sexVal}</strong></span>` : ''}
               ${methodVal ? `<span>Método: <strong>${methodVal}</strong></span>` : ''}
               ${biometrics ? `<span>${biometrics}</span>` : ''}
-              ${notesVal ? `<span class="text-stone-500 italic truncate max-w-xs" title="${notesVal.replace(/"/g, '&quot;')}">${notesVal}</span>` : ''}
+              ${notesVal ? `<span class="text-stone-600 italic truncate max-w-xs" title="${notesVal.replace(/"/g, '&quot;')}">${notesVal}</span>` : ''}
               <div class="flex items-center gap-1 ml-1">
-                <button type="button" onclick="editControlRecord('${r.key}')" class="p-1.5 text-stone-500 hover:text-brand-dark hover:bg-stone-100 rounded-lg transition-all" title="Editar registro">
+                <button type="button" onclick="editControlRecord('${r.key}')" class="p-1.5 text-stone-600 hover:text-brand-dark hover:bg-white/80 rounded-lg transition-all" title="Editar registro">
                   <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                 </button>
-                <button type="button" onclick="deleteControlRecord('${r.key}', '${safeDeleteLabel}')" class="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-all" title="Eliminar registro">
+                <button type="button" onclick="deleteControlRecord('${r.key}', '${safeDeleteLabel}')" class="p-1.5 text-rose-600 hover:text-rose-800 hover:bg-white/80 rounded-lg transition-all" title="Eliminar registro">
                   <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                 </button>
               </div>
