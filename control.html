@@ -712,15 +712,12 @@
       db.ref('anillados').once('value', snapshot => {
         const ringsData = snapshot.val() || {};
         
+        const nestLoc = (document.getElementById('locationName').value || (originalNestData && originalNestData.locationName) || '').trim().toUpperCase();
         const matched = Object.values(ringsData).filter(r => {
-          const isThisNest = (r.nestId || '').toUpperCase() === nestId;
-          const isDeadInDb = r.status === 'Muerto';
-          const isSelectedChickDead = (r.metalRing === deadChickRing && deadChickRing !== 'Sin baja');
-          const isAdultDead = (adultDeathStatus.includes('Macho') && r.sex === 'Macho' && r.birdAge === 'Adulto') ||
-                              (adultDeathStatus.includes('Hembra') && r.sex === 'Hembra' && r.birdAge === 'Adulto') ||
-                              (adultDeathStatus === 'Ambos muertos' && r.birdAge === 'Adulto');
-          
-          return isThisNest && !isDeadInDb && !isSelectedChickDead && !isAdultDead;
+          const rNest = String(r.nestId || r.nest || r.caja || r.nido || r.stationId || '').trim().toUpperCase();
+          const rLoc = String(r.locationName || r.paraje || '').trim().toUpperCase();
+          const isThisNest = (rNest && rNest === nestId) || (!rNest && nestLoc && rLoc && rLoc === nestLoc);
+          return isThisNest;
         });
 
         const mRing = document.getElementById('maleRing').value.trim().toUpperCase();
@@ -755,6 +752,9 @@
           return;
         }
 
+        matched.forEach(r => {
+          if (!r.ringDate) r.ringDate = r.date || r.visitDate || r.fecha || '';
+        });
         activeAdults.sort((a, b) => parseDateValue(b.ringDate) - parseDateValue(a.ringDate));
 
         const byYear = {};
@@ -800,7 +800,8 @@
           const badgeHTML = isAdult
             ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">Adulto</span>'
             : '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">Pollo</span>';
-          const metalBadge = `<span class="metal-ring-badge text-xs">${r.metalRing}</span>`;
+          const isDead = r.status === 'Muerto' || r.metalRing === deadChickRing;
+          const metalBadge = `<span class="${isDead ? 'metal-ring-badge-dead' : 'metal-ring-badge'} text-xs">${r.metalRing || 'Sin anilla'}</span>${isDead ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700">Muerto</span>' : ''}`;
           const pvcBadge = r.pvcRing ? `<span class="pvc-badge text-[11px]">${r.pvcRing}</span>` : '';
 
           html += `
@@ -859,7 +860,7 @@
             document.getElementById('healthStatus').value = '';
             document.getElementById('adultDeath').value = 'Ninguno';
             document.getElementById('fledgedChicks').value = '';
-            document.getElementById('notes').value = '';
+            document.getElementById('notes').value = nest.notes || '';
 
             renderNotesByYear();
             autoLoadAdultsForNest();
@@ -914,7 +915,7 @@
       let femalePvc = document.getElementById('femalePvcCode').value.trim().toUpperCase() || '';
 
       const previousNotes = (originalNestData && originalNestData.notes) ? originalNestData.notes.trim() : '';
-      const visitNote = notesField.value.trim();
+      const currentNotesValue = notesField.value.trim();
 
       let newLogEntries = [];
       let changesDescription = [];
@@ -952,11 +953,21 @@
         newLogEntries.push(`${logPrefix}⚠️ Baja de pollo muerto (${chickDeathVal}).`);
       }
 
-      if (visitNote) {
-        newLogEntries.push(`${logPrefix}${visitNote}`);
+      let baseNotes = currentNotesValue;
+      let addedVisitNote = '';
+      if (originalNestData && currentNotesValue.startsWith(previousNotes)) {
+        baseNotes = previousNotes;
+        addedVisitNote = currentNotesValue.slice(previousNotes.length).trim();
+      } else if (!originalNestData) {
+        baseNotes = '';
+        addedVisitNote = currentNotesValue;
       }
 
-      const combinedNotes = [previousNotes, ...newLogEntries].filter(Boolean).join('\n');
+      if (addedVisitNote) {
+        newLogEntries.push(`${logPrefix}${addedVisitNote}`);
+      }
+
+      const combinedNotes = [baseNotes, ...newLogEntries].filter(Boolean).join('\n');
 
       finishSavingNest(nestId, maleRing, malePvc, femaleRing, femalePvc, combinedNotes, adultDeathStatus, chickDeathVal, newVisitationState, newHealth, newFledged);
     }
