@@ -522,7 +522,8 @@
       const fallbackYear = extractYearFromDate(document.getElementById('layDate').value) || String(new Date().getFullYear());
 
       const lines = rawNotes
-        .split('\n')
+        .split('
+')
         .map(l => l.trim())
         .filter(Boolean);
 
@@ -838,7 +839,7 @@
             document.getElementById('lat').value = nest.lat || '';
             document.getElementById('lng').value = nest.lng || '';
             document.getElementById('hasCamera').value = nest.hasCamera || 'No';
-            document.getElementById('cameraActivity').value = nest.cameraActivity || '';
+            document.getElementById('cameraActivity').value = '';
             toggleCameraActivity();
             document.getElementById('maleRing').value = nest.maleRing && nest.maleRing !== 'Sin anillar' ? nest.maleRing : '';
             document.getElementById('malePvcCode').value = nest.malePvcCode || '';
@@ -923,7 +924,7 @@
       } else {
         if (newVisitationState) changesDescription.push(`Estado nidada: "${newVisitationState}"`);
         if (originalNestData.hasCamera !== newCameraState) changesDescription.push(newCameraState === 'Sí' ? `Cámara activada` : `Cámara desactivada`);
-        if ((originalNestData.cameraActivity || '') !== newCameraActivity) changesDescription.push(newCameraActivity ? `Cámara: ${newCameraActivity}` : `Actividad cámara quitada`);
+        if (newCameraActivity) changesDescription.push(`Cámara: ${newCameraActivity}`);
         if (newHealth) changesDescription.push(`Salud: "${newHealth}"`);
         if (rawFledged !== '') changesDescription.push(`Pollos volados: ${newFledged}`);
         if (originalNestData.status !== newStatus) changesDescription.push(`Estado cambiado a "${newStatus}"`);
@@ -958,7 +959,8 @@
         newLogEntries.push(`${logPrefix}${addedVisitNote}`);
       }
 
-      const combinedNotes = [baseNotes, ...newLogEntries].filter(Boolean).join('\n');
+      const combinedNotes = [baseNotes, ...newLogEntries].filter(Boolean).join('
+');
 
       finishSavingNest(nestId, maleRing, malePvc, femaleRing, femalePvc, combinedNotes, adultDeathStatus, chickDeathVal, newVisitationState, newHealth, newFledged);
     }
@@ -968,7 +970,10 @@
       const rawVisitDate = document.getElementById('layDate').value;
       const visitDateFormatted = formatDateToDDMMYYYY(rawVisitDate);
       const hasCamVal = document.getElementById('hasCamera').value;
-      const camActVal = hasCamVal === 'Sí' ? document.getElementById('cameraActivity').value : '';
+      const selectedCamAct = document.getElementById('cameraActivity').value;
+      const camActVal = hasCamVal === 'Sí'
+        ? (selectedCamAct || (originalNestData ? originalNestData.cameraActivity || '' : ''))
+        : '';
 
       const nestData = {
         nestId: nestId,
