@@ -150,7 +150,14 @@
 
   </main>
 
-  <footer class="bg-white/90 backdrop-blur-md border-t py-4 mt-auto text-center text-xs text-stone-500 font-medium">Tyto Alba Monitoreo — Firebase Cloud Mode</footer>
+  <footer class="bg-white/90 backdrop-blur-md border-t py-4 mt-auto text-center text-xs text-stone-500 font-medium flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
+    <span>Tyto Alba Monitoreo — Firebase Cloud Mode</span>
+    <span class="hidden sm:inline text-stone-300">•</span>
+    <span class="inline-flex items-center gap-1.5 bg-stone-100 text-stone-700 px-2.5 py-1 rounded-full border border-stone-200">
+      <i data-lucide="eye" class="w-3.5 h-3.5 text-emerald-700"></i>
+      Visitas al panel: <strong id="contador-visitas" class="font-semibold text-stone-900">—</strong>
+    </span>
+  </footer>
 
   <script>
     const firebaseConfig = {
@@ -166,9 +173,49 @@
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.database();
+    let visitasInicializado = false;
+
+    function iniciarContadorVisitasDashboard() {
+      if (visitasInicializado) return;
+      visitasInicializado = true;
+
+      const elContador = document.getElementById('contador-visitas');
+      const refVisitas = db.ref('estadisticas/visitas_dashboard');
+      const claveSesion = 'visita_dashboard_contada_v1';
+
+      if (!sessionStorage.getItem(claveSesion)) {
+        refVisitas
+          .transaction(actual => (Number(actual) || 0) + 1)
+          .then(res => {
+            if (res.committed) {
+              sessionStorage.setItem(claveSesion, '1');
+            }
+          })
+          .catch(err => {
+            console.warn('No se pudo registrar la visita:', err.code || err.message);
+          });
+      }
+
+      refVisitas.on(
+        'value',
+        snap => {
+          if (elContador) {
+            elContador.textContent = (Number(snap.val()) || 0).toLocaleString('es-ES');
+          }
+        },
+        err => {
+          console.warn('No se pudo leer el contador de visitas:', err.code || err.message);
+          if (elContador) elContador.textContent = '0';
+        }
+      );
+    }
 
     auth.onAuthStateChanged(user => {
-      if (!user) window.location.href = 'index.html';
+      if (!user) {
+        window.location.href = 'index.html';
+        return;
+      }
+      iniciarContadorVisitasDashboard();
     });
 
     function cerrarSesion() {
