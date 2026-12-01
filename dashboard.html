@@ -256,6 +256,7 @@
     const auth = firebase.auth();
     const db = firebase.database();
     let visitasInicializado = false;
+    let listenersDatosInicializados = false;
     let pendingImportPayload = null;
 
     function setBackupStatus(msg, isError = false) {
@@ -302,12 +303,52 @@
       );
     }
 
+    function iniciarEscuchasDatosPanel() {
+      if (listenersDatosInicializados) return;
+      listenersDatosInicializados = true;
+
+      db.ref('nidos').on(
+        'value',
+        snapshot => {
+          nestsData = snapshot.val() || {};
+          renderCombinedItems();
+        },
+        err => {
+          console.error('Error leyendo nidos:', err.code || err.message);
+          setBackupStatus('Error de permisos o conexión al leer nidos: ' + (err.message || err.code), true);
+        }
+      );
+
+      db.ref('estaciones').on(
+        'value',
+        snapshot => {
+          stationsData = snapshot.val() || {};
+          renderCombinedItems();
+        },
+        err => {
+          console.error('Error leyendo estaciones:', err.code || err.message);
+        }
+      );
+
+      db.ref('controles_estaciones').on(
+        'value',
+        snapshot => {
+          controlsData = snapshot.val() || {};
+          renderCombinedItems();
+        },
+        err => {
+          console.error('Error leyendo controles_estaciones:', err.code || err.message);
+        }
+      );
+    }
+
     auth.onAuthStateChanged(user => {
       if (!user) {
         window.location.href = 'index.html';
         return;
       }
       iniciarContadorVisitasDashboard();
+      iniciarEscuchasDatosPanel();
     });
 
     function cerrarSesion() {
@@ -930,18 +971,10 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       initMap();
-      db.ref('nidos').on('value', snapshot => {
-        nestsData = snapshot.val() || {};
-        renderCombinedItems();
-      });
-      db.ref('estaciones').on('value', snapshot => {
-        stationsData = snapshot.val() || {};
-        renderCombinedItems();
-      });
-      db.ref('controles_estaciones').on('value', snapshot => {
-        controlsData = snapshot.val() || {};
-        renderCombinedItems();
-      });
+      if (auth.currentUser) {
+        iniciarContadorVisitasDashboard();
+        iniciarEscuchasDatosPanel();
+      }
       if (typeof lucide !== 'undefined') lucide.createIcons();
     });
   </script>
