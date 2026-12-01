@@ -215,6 +215,7 @@
             <div>
               <label class="block text-xs font-bold text-stone-600 mb-1">Estado de la Visita / Nidada</label>
               <select id="visitationState" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-semibold">
+                <option value="">Sin especificar</option>
                 <option value="Huevos">Huevos</option>
                 <option value="Pollos">Pollos</option>
                 <option value="Fracaso">Fracaso</option>
@@ -224,6 +225,7 @@
             <div>
               <label class="block text-xs font-bold text-stone-600 mb-1">Salud General</label>
               <select id="healthStatus" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-semibold">
+                <option value="">Sin especificar</option>
                 <option value="Excelente">Excelente</option>
                 <option value="Buena">Buena</option>
                 <option value="Regular">Regular</option>
@@ -250,7 +252,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold text-stone-600 mb-1">Pollos Volados / Exitosos</label>
-              <input type="number" id="fledgedChicks" min="0" value="0" class="w-full px-3 py-2 border rounded-xl text-xs font-mono bg-white">
+              <input type="number" id="fledgedChicks" min="0" placeholder="Sin especificar" class="w-full px-3 py-2 border rounded-xl text-xs font-mono bg-white">
             </div>
           </div>
         </div>
@@ -661,29 +663,24 @@
       const currentNest = document.getElementById('nestId').value.trim().toUpperCase();
       const select = document.getElementById('chickDeathRing');
 
-      db.ref('nidos/' + currentNest).once('value', nestSnap => {
-        const nestData = nestSnap.val() || {};
-        const alreadyDeadRing = nestData.chickDeathRing || 'Sin baja';
+      db.ref('anillados').once('value', snapshot => {
+        const data = snapshot.val() || {};
+        select.innerHTML = '<option value="Sin baja">Sin baja (Ningún pollo muerto)</option>';
 
-        db.ref('anillados').once('value', snapshot => {
-          const data = snapshot.val() || {};
-          select.innerHTML = '<option value="Sin baja">Sin baja (Ningún pollo muerto)</option>';
+        Object.values(data).forEach(r => {
+          const isThisNest = currentNest && (r.nestId || '').toUpperCase() === currentNest;
+          const isChick = r.birdAge === 'Pollo';
+          const isAlive = r.status !== 'Muerto';
 
-          Object.values(data).forEach(r => {
-            const isThisNest = currentNest && (r.nestId || '').toUpperCase() === currentNest;
-            const isChick = r.birdAge === 'Pollo';
-            const isAlive = r.status !== 'Muerto';
-
-            if (isChick && isThisNest && isAlive) {
-              const label = `MUERTO: Pollo Anilla [ ${r.metalRing} ] ${r.pvcRing ? '- PVC: ' + r.pvcRing : ''}`;
-              const opt = document.createElement('option');
-              opt.value = r.metalRing;
-              opt.textContent = label;
-              select.appendChild(opt);
-            }
-          });
-          select.value = (selectedVal && selectedVal !== '') ? selectedVal : alreadyDeadRing;
+          if (isChick && isThisNest && isAlive) {
+            const label = `MUERTO: Pollo Anilla [ ${r.metalRing} ] ${r.pvcRing ? '- PVC: ' + r.pvcRing : ''}`;
+            const opt = document.createElement('option');
+            opt.value = r.metalRing;
+            opt.textContent = label;
+            select.appendChild(opt);
+          }
         });
+        select.value = (selectedVal && selectedVal !== '') ? selectedVal : 'Sin baja';
       });
     }
 
@@ -827,17 +824,14 @@
             originalNestData = nest;
             selectedNotesYear = null;
             selectedHistoryYear = null;
+
+            // Fijos desde el nido: 1. Datos Generales y Tipo, 2. Ubicación, 4. Pareja y Cámara
             document.getElementById('nestId').value = nest.nestId || '';
             document.getElementById('nestType').value = nest.nestType || 'Nido Artificial';
             document.getElementById('locationName').value = nest.locationName || '';
             document.getElementById('status').value = nest.status || 'Activo';
             document.getElementById('lat').value = nest.lat || '';
             document.getElementById('lng').value = nest.lng || '';
-            document.getElementById('layDate').value = nest.layDate || new Date().toISOString().split('T')[0];
-            document.getElementById('visitationState').value = nest.visitationState || 'Huevos';
-            document.getElementById('healthStatus').value = nest.healthStatus || 'Excelente';
-            document.getElementById('adultDeath').value = nest.adultDeath || 'Ninguno';
-            document.getElementById('fledgedChicks').value = nest.fledgedChicks || 0;
             document.getElementById('hasCamera').value = nest.hasCamera || 'No';
             document.getElementById('cameraActivity').value = nest.cameraActivity || '';
             toggleCameraActivity();
@@ -845,11 +839,18 @@
             document.getElementById('malePvcCode').value = nest.malePvcCode || '';
             document.getElementById('femaleRing').value = nest.femaleRing && nest.femaleRing !== 'Sin anillar' ? nest.femaleRing : '';
             document.getElementById('femalePvcCode').value = nest.femalePvcCode || '';
-            document.getElementById('notes').value = nest.notes || '';
+
+            // Variables por visita: se dejan sin especificar / limpias para seleccionar en cada edición
+            document.getElementById('layDate').value = '';
+            document.getElementById('visitationState').value = '';
+            document.getElementById('healthStatus').value = '';
+            document.getElementById('adultDeath').value = 'Ninguno';
+            document.getElementById('fledgedChicks').value = '';
+            document.getElementById('notes').value = '';
 
             renderNotesByYear();
             autoLoadAdultsForNest();
-            loadChicksDropdown(nest.chickDeathRing || 'Sin baja');
+            loadChicksDropdown('Sin baja');
             updateNestHistoryPreview();
 
             if (nest.lat && nest.lng) {
@@ -864,7 +865,10 @@
         originalNestData = null;
         initControlMap();
         document.getElementById('layDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('visitationState').value = '';
+        document.getElementById('healthStatus').value = '';
         document.getElementById('adultDeath').value = 'Ninguno';
+        document.getElementById('fledgedChicks').value = '';
         toggleCameraActivity();
         renderNotesByYear();
         loadChicksDropdown('Sin baja');
@@ -896,50 +900,55 @@
       let femaleRing = document.getElementById('femaleRing').value.trim().toUpperCase() || 'Sin anillar';
       let femalePvc = document.getElementById('femalePvcCode').value.trim().toUpperCase() || '';
 
-      let currentNotes = notesField.value.trim();
+      const previousNotes = (originalNestData && originalNestData.notes) ? originalNestData.notes.trim() : '';
+      const visitNote = notesField.value.trim();
+
       let newLogEntries = [];
       let changesDescription = [];
       const newVisitationState = document.getElementById('visitationState').value;
       const newCameraState = document.getElementById('hasCamera').value;
       const newCameraActivity = newCameraState === 'Sí' ? document.getElementById('cameraActivity').value : '';
       const newHealth = document.getElementById('healthStatus').value;
-      const newFledged = document.getElementById('fledgedChicks').value;
+      const rawFledged = document.getElementById('fledgedChicks').value;
+      const newFledged = rawFledged === '' ? 0 : (parseInt(rawFledged, 10) || 0);
       const newStatus = document.getElementById('status').value;
 
       if (!originalNestData) {
-        changesDescription.push(`Nido registrado (Estado: ${newVisitationState}, Cámara: ${newCameraState}${newCameraActivity ? ' - ' + newCameraActivity : ''})`);
+        changesDescription.push(`Nido registrado (Estado: ${newVisitationState || 'Sin especificar'}, Cámara: ${newCameraState}${newCameraActivity ? ' - ' + newCameraActivity : ''})`);
       } else {
-        if (originalNestData.visitationState !== newVisitationState) changesDescription.push(`Estado nidada cambiado a "${newVisitationState}"`);
+        if (newVisitationState) changesDescription.push(`Estado nidada: "${newVisitationState}"`);
         if (originalNestData.hasCamera !== newCameraState) changesDescription.push(newCameraState === 'Sí' ? `Cámara activada` : `Cámara desactivada`);
         if ((originalNestData.cameraActivity || '') !== newCameraActivity) changesDescription.push(newCameraActivity ? `Cámara: ${newCameraActivity}` : `Actividad cámara quitada`);
-        if (originalNestData.healthStatus !== newHealth) changesDescription.push(`Salud modificada a "${newHealth}"`);
-        if (parseInt(originalNestData.fledgedChicks || 0) !== parseInt(newFledged)) changesDescription.push(`Pollos volados: ${newFledged}`);
+        if (newHealth) changesDescription.push(`Salud: "${newHealth}"`);
+        if (rawFledged !== '') changesDescription.push(`Pollos volados: ${newFledged}`);
         if (originalNestData.status !== newStatus) changesDescription.push(`Estado cambiado a "${newStatus}"`);
         if (changesDescription.length === 0) changesDescription.push(`Nido visitado / actualizado`);
       }
 
-      newLogEntries.push(`[${visitDateFormatted}] ${changesDescription.join(' | ')}.`);
+      const logPrefix = visitDateFormatted ? `[${visitDateFormatted}] ` : '';
+      newLogEntries.push(`${logPrefix}${changesDescription.join(' | ')}.`);
 
       if (adultDeathStatus !== 'Ninguno') {
         let adultInfoText = `Baja de adulto: ${adultDeathStatus}`;
         if (adultDeathStatus.includes('Macho') && maleRing !== 'Sin anillar') adultInfoText += ` (${maleRing})`;
         else if (adultDeathStatus.includes('Hembra') && femaleRing !== 'Sin anillar') adultInfoText += ` (${femaleRing})`;
-        newLogEntries.push(`[${visitDateFormatted}] ⚠️ ${adultInfoText}.`);
+        newLogEntries.push(`${logPrefix}⚠️ ${adultInfoText}.`);
       }
 
       if (chickDeathVal && chickDeathVal !== 'Sin baja' && chickDeathVal !== 'Sin baja (Ningún pollo muerto)') {
-        newLogEntries.push(`[${visitDateFormatted}] ⚠️ Baja de pollo muerto (${chickDeathVal}).`);
+        newLogEntries.push(`${logPrefix}⚠️ Baja de pollo muerto (${chickDeathVal}).`);
       }
 
-      finishSavingNest(nestId, maleRing, malePvc, femaleRing, femalePvc, currentNotes, newLogEntries, adultDeathStatus, chickDeathVal);
+      if (visitNote) {
+        newLogEntries.push(`${logPrefix}${visitNote}`);
+      }
+
+      const combinedNotes = [previousNotes, ...newLogEntries].filter(Boolean).join('\n');
+
+      finishSavingNest(nestId, maleRing, malePvc, femaleRing, femalePvc, combinedNotes, adultDeathStatus, chickDeathVal, newVisitationState, newHealth, newFledged);
     }
 
-    function finishSavingNest(nestId, maleRing, malePvc, femaleRing, femalePvc, currentNotes, newLogEntries, adultDeathStatus, chickDeathVal) {
-      if (newLogEntries.length > 0) {
-        const logText = newLogEntries.join('\n');
-        currentNotes = currentNotes ? currentNotes + '\n' + logText : logText;
-      }
-
+    function finishSavingNest(nestId, maleRing, malePvc, femaleRing, femalePvc, combinedNotes, adultDeathStatus, chickDeathVal, newVisitationState, newHealth, newFledged) {
       const locationNameVal = document.getElementById('locationName').value.trim();
       const rawVisitDate = document.getElementById('layDate').value;
       const visitDateFormatted = formatDateToDDMMYYYY(rawVisitDate);
@@ -953,19 +962,19 @@
         status: document.getElementById('status').value,
         lat: parseFloat(document.getElementById('lat').value) || null,
         lng: parseFloat(document.getElementById('lng').value) || null,
-        layDate: rawVisitDate,
-        visitationState: document.getElementById('visitationState').value,
-        healthStatus: document.getElementById('healthStatus').value,
+        layDate: rawVisitDate || (originalNestData ? originalNestData.layDate || '' : ''),
+        visitationState: newVisitationState || '',
+        healthStatus: newHealth || '',
         chickDeathRing: (chickDeathVal === 'Sin baja' || chickDeathVal === 'Sin baja (Ningún pollo muerto)') ? 'Sin baja' : chickDeathVal,
         adultDeath: adultDeathStatus,
-        fledgedChicks: parseInt(document.getElementById('fledgedChicks').value) || 0,
+        fledgedChicks: newFledged,
         hasCamera: hasCamVal,
         cameraActivity: camActVal,
         maleRing: (adultDeathStatus === 'Macho muerto' || adultDeathStatus === 'Ambos muertos') ? 'Sin anillar' : maleRing,
         malePvcCode: (adultDeathStatus === 'Macho muerto' || adultDeathStatus === 'Ambos muertos') ? '' : malePvc,
         femaleRing: (adultDeathStatus === 'Hembra muerta' || adultDeathStatus === 'Ambos muertos') ? 'Sin anillar' : femaleRing,
         femalePvcCode: (adultDeathStatus === 'Hembra muerta' || adultDeathStatus === 'Ambos muertos') ? '' : femalePvc,
-        notes: currentNotes,
+        notes: combinedNotes,
         lastReview: new Date().toISOString().split('T')[0]
       };
 
@@ -973,21 +982,21 @@
       updatesSync['nidos/' + nestId] = nestData;
 
       if (maleRing && maleRing !== 'Sin anillar' && adultDeathStatus !== 'Macho muerto' && adultDeathStatus !== 'Ambos muertos') {
-        updatesSync['anillados/' + maleRing.replace(/[\/\.#$\[\]]/g, '_')] = { metalRing: maleRing, pvcRing: malePvc, birdAge: 'Adulto', sex: 'Macho', nestId: nestId, locationName: locationNameVal, ringDate: rawVisitDate, lastObservation: currentNotes, status: 'Vivo' };
+        updatesSync['anillados/' + maleRing.replace(/[\/\.#$\[\]]/g, '_')] = { metalRing: maleRing, pvcRing: malePvc, birdAge: 'Adulto', sex: 'Macho', nestId: nestId, locationName: locationNameVal, ringDate: nestData.layDate, lastObservation: combinedNotes, status: 'Vivo' };
       } else if ((adultDeathStatus === 'Macho muerto' || adultDeathStatus === 'Ambos muertos') && maleRing && maleRing !== 'Sin anillar') {
-        updatesSync['anillados/' + maleRing.replace(/[\/\.#$\[\]]/g, '_')] = { metalRing: maleRing, pvcRing: malePvc, birdAge: 'Adulto', sex: 'Macho', nestId: nestId, locationName: locationNameVal, ringDate: rawVisitDate, lastObservation: currentNotes, status: 'Muerto' };
+        updatesSync['anillados/' + maleRing.replace(/[\/\.#$\[\]]/g, '_')] = { metalRing: maleRing, pvcRing: malePvc, birdAge: 'Adulto', sex: 'Macho', nestId: nestId, locationName: locationNameVal, ringDate: nestData.layDate, lastObservation: combinedNotes, status: 'Muerto' };
       }
 
       if (femaleRing && femaleRing !== 'Sin anillar' && adultDeathStatus !== 'Hembra muerta' && adultDeathStatus !== 'Ambos muertos') {
-        updatesSync['anillados/' + femaleRing.replace(/[\/\.#$\[\]]/g, '_')] = { metalRing: femaleRing, pvcRing: femalePvc, birdAge: 'Adulto', sex: 'Hembra', nestId: nestId, locationName: locationNameVal, ringDate: rawVisitDate, lastObservation: currentNotes, status: 'Vivo' };
+        updatesSync['anillados/' + femaleRing.replace(/[\/\.#$\[\]]/g, '_')] = { metalRing: femaleRing, pvcRing: femalePvc, birdAge: 'Adulto', sex: 'Hembra', nestId: nestId, locationName: locationNameVal, ringDate: nestData.layDate, lastObservation: combinedNotes, status: 'Vivo' };
       } else if ((adultDeathStatus === 'Hembra muerta' || adultDeathStatus === 'Ambos muertos') && femaleRing && femaleRing !== 'Sin anillar') {
-        updatesSync['anillados/' + femaleRing.replace(/[\/\.#$\[\]]/g, '_')] = { metalRing: femaleRing, pvcRing: femalePvc, birdAge: 'Adulto', sex: 'Hembra', nestId: nestId, locationName: locationNameVal, ringDate: rawVisitDate, lastObservation: currentNotes, status: 'Muerto' };
+        updatesSync['anillados/' + femaleRing.replace(/[\/\.#$\[\]]/g, '_')] = { metalRing: femaleRing, pvcRing: femalePvc, birdAge: 'Adulto', sex: 'Hembra', nestId: nestId, locationName: locationNameVal, ringDate: nestData.layDate, lastObservation: combinedNotes, status: 'Muerto' };
       }
 
       if (chickDeathVal && chickDeathVal !== 'Sin baja' && chickDeathVal !== 'Sin baja (Ningún pollo muerto)') {
         const chickKey = chickDeathVal.replace(/[\/\.#$\[\]]/g, '_');
         updatesSync['anillados/' + chickKey + '/status'] = 'Muerto';
-        updatesSync['anillados/' + chickKey + '/lastObservation'] = `Fallecido en nido ${nestId} con fecha ${visitDateFormatted}`;
+        updatesSync['anillados/' + chickKey + '/lastObservation'] = `Fallecido en nido ${nestId}${visitDateFormatted ? ' con fecha ' + visitDateFormatted : ''}`;
       }
 
       db.ref().update(updatesSync).then(() => {
