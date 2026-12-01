@@ -367,8 +367,16 @@
     const auth = firebase.auth();
     const db = firebase.database();
 
+    let appInitialized = false;
     auth.onAuthStateChanged(user => {
-      if (!user) window.location.href = 'index.html';
+      if (!user) {
+        window.location.href = 'index.html';
+        return;
+      }
+      if (!appInitialized) {
+        appInitialized = true;
+        checkEditMode();
+      }
     });
 
     function cerrarSesion() {
@@ -818,14 +826,25 @@
       const editId = urlParams.get('edit');
 
       if (editId) {
-        document.getElementById('form-title').textContent = `Editando Nido: ${editId}`;
+        const cleanEditId = decodeURIComponent(editId).trim();
+        document.getElementById('form-title').textContent = `Editando Nido: ${cleanEditId}`;
         document.getElementById('save-btn-text').textContent = 'Actualizar Nido';
         document.getElementById('cancel-edit-btn').classList.remove('hidden');
         document.getElementById('nestId').setAttribute('readonly', true);
         document.getElementById('nestId').classList.add('bg-stone-100');
 
-        db.ref('nidos/' + editId).once('value', snapshot => {
-          const nest = snapshot.val();
+        db.ref('nidos').once('value', snapshot => {
+          const allNests = snapshot.val() || {};
+          const matchedKey = Object.keys(allNests).find(
+            k => k.toUpperCase() === cleanEditId.toUpperCase() ||
+                 String(allNests[k]?.nestId || '').toUpperCase() === cleanEditId.toUpperCase()
+          );
+          const nest = matchedKey ? allNests[matchedKey] : null;
+          if (!nest) {
+            showToast(`No se encontraron datos para el nido "${cleanEditId}".`, 'error', 4000);
+            initControlMap();
+            return;
+          }
           if (nest) {
             originalNestData = nest;
             selectedNotesYear = null;
@@ -1030,7 +1049,10 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      checkEditMode();
+      if (auth.currentUser && !appInitialized) {
+        appInitialized = true;
+        checkEditMode();
+      }
       document.getElementById('maleRing').addEventListener('input', updateNestHistoryPreview);
       document.getElementById('femaleRing').addEventListener('input', updateNestHistoryPreview);
       document.getElementById('malePvcCode').addEventListener('input', updateNestHistoryPreview);
