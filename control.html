@@ -367,8 +367,16 @@
     const auth = firebase.auth();
     const db = firebase.database();
 
+    let appInitialized = false;
     auth.onAuthStateChanged(user => {
-      if (!user) window.location.href = 'index.html';
+      if (!user) {
+        window.location.href = 'index.html';
+        return;
+      }
+      if (!appInitialized) {
+        appInitialized = true;
+        checkEditMode();
+      }
     });
 
     function cerrarSesion() {
@@ -522,7 +530,7 @@
       const fallbackYear = extractYearFromDate(document.getElementById('layDate').value) || String(new Date().getFullYear());
 
       const lines = rawNotes
-        .split('\n')
+        .split('\\n')
         .map(l => l.trim())
         .filter(Boolean);
 
@@ -663,24 +671,29 @@
       const currentNest = document.getElementById('nestId').value.trim().toUpperCase();
       const select = document.getElementById('chickDeathRing');
 
-      db.ref('anillados').once('value', snapshot => {
-        const data = snapshot.val() || {};
-        select.innerHTML = '<option value="Sin baja">Sin baja (Ningún pollo muerto)</option>';
+      db.ref('nidos/' + currentNest).once('value', nestSnap => {
+        const nestData = nestSnap.val() || {};
+        const alreadyDeadRing = nestData.chickDeathRing || 'Sin baja';
 
-        Object.values(data).forEach(r => {
-          const isThisNest = currentNest && (r.nestId || '').toUpperCase() === currentNest;
-          const isChick = r.birdAge === 'Pollo';
-          const isAlive = r.status !== 'Muerto';
+        db.ref('anillados').once('value', snapshot => {
+          const data = snapshot.val() || {};
+          select.innerHTML = '<option value="Sin baja">Sin baja (Ningún pollo muerto)</option>';
 
-          if (isChick && isThisNest && isAlive) {
-            const label = `MUERTO: Pollo Anilla [ ${r.metalRing} ] ${r.pvcRing ? '- PVC: ' + r.pvcRing : ''}`;
-            const opt = document.createElement('option');
-            opt.value = r.metalRing;
-            opt.textContent = label;
-            select.appendChild(opt);
-          }
+          Object.values(data).forEach(r => {
+            const isThisNest = currentNest && (r.nestId || '').toUpperCase() === currentNest;
+            const isChick = r.birdAge === 'Pollo';
+            const isAlive = r.status !== 'Muerto';
+
+            if (isChick && isThisNest && isAlive) {
+              const label = `MUERTO: Pollo Anilla [ ${r.metalRing} ] ${r.pvcRing ? '- PVC: ' + r.pvcRing : ''}`;
+              const opt = document.createElement('option');
+              opt.value = r.metalRing;
+              opt.textContent = label;
+              select.appendChild(opt);
+            }
+          });
+          select.value = (selectedVal && selectedVal !== '') ? selectedVal : 'Sin baja';
         });
-        select.value = (selectedVal && selectedVal !== '') ? selectedVal : 'Sin baja';
       });
     }
 
@@ -833,7 +846,7 @@
             document.getElementById('lat').value = nest.lat || '';
             document.getElementById('lng').value = nest.lng || '';
             document.getElementById('hasCamera').value = nest.hasCamera || 'No';
-            document.getElementById('cameraActivity').value = nest.cameraActivity || '';
+            document.getElementById('cameraActivity').value = '';
             toggleCameraActivity();
             document.getElementById('maleRing').value = nest.maleRing && nest.maleRing !== 'Sin anillar' ? nest.maleRing : '';
             document.getElementById('malePvcCode').value = nest.malePvcCode || '';
@@ -918,7 +931,7 @@
       } else {
         if (newVisitationState) changesDescription.push(`Estado nidada: "${newVisitationState}"`);
         if (originalNestData.hasCamera !== newCameraState) changesDescription.push(newCameraState === 'Sí' ? `Cámara activada` : `Cámara desactivada`);
-        if ((originalNestData.cameraActivity || '') !== newCameraActivity) changesDescription.push(newCameraActivity ? `Cámara: ${newCameraActivity}` : `Actividad cámara quitada`);
+        if (newCameraActivity && (originalNestData.cameraActivity || '') !== newCameraActivity) changesDescription.push(`Cámara: ${newCameraActivity}`);
         if (newHealth) changesDescription.push(`Salud: "${newHealth}"`);
         if (rawFledged !== '') changesDescription.push(`Pollos volados: ${newFledged}`);
         if (originalNestData.status !== newStatus) changesDescription.push(`Estado cambiado a "${newStatus}"`);
@@ -953,7 +966,10 @@
       const rawVisitDate = document.getElementById('layDate').value;
       const visitDateFormatted = formatDateToDDMMYYYY(rawVisitDate);
       const hasCamVal = document.getElementById('hasCamera').value;
-      const camActVal = hasCamVal === 'Sí' ? document.getElementById('cameraActivity').value : '';
+      const selectedCamAct = document.getElementById('cameraActivity').value;
+      const camActVal = hasCamVal === 'Sí'
+        ? (selectedCamAct || (originalNestData ? originalNestData.cameraActivity || '' : ''))
+        : '';
 
       const nestData = {
         nestId: nestId,
