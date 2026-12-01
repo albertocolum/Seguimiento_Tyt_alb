@@ -117,6 +117,42 @@
       <div id="dashboard-map"></div>
     </div>
 
+    <!-- COPIAS DE SEGURIDAD, EXPORTACIÓN E IMPORTACIÓN -->
+    <div class="bg-white/95 backdrop-blur-sm rounded-2xl border border-brand-border shadow-md p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-extrabold text-stone-900 tracking-tight flex items-center gap-2">
+            <i data-lucide="hard-drive-download" class="w-4 h-4 text-emerald-700"></i>
+            <span>Copias de Seguridad, Exportación e Importación</span>
+          </h2>
+          <p id="backup-status-msg" class="text-xs text-stone-500">Descarga respaldos JSON completos, exporta tablas a CSV o restaura un archivo JSON.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportarBackupJSON()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-2 rounded-xl transition-all shadow-sm inline-flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Copia JSON</span>
+          </button>
+
+          <button type="button" onclick="exportarCSV('nidos')" class="bg-stone-800 hover:bg-stone-900 text-white text-xs font-semibold px-3 py-2 rounded-xl transition-all shadow-sm inline-flex items-center gap-1.5">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span>CSV Nidos</span>
+          </button>
+
+          <button type="button" onclick="exportarCSV('estaciones')" class="bg-stone-800 hover:bg-stone-900 text-white text-xs font-semibold px-3 py-2 rounded-xl transition-all shadow-sm inline-flex items-center gap-1.5">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span>CSV Estaciones</span>
+          </button>
+
+          <label class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition-all shadow-sm inline-flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Importar JSON</span>
+            <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" onchange="manejarSeleccionImportJSON(event)">
+          </label>
+        </div>
+      </div>
+    </div>
+
     <!-- LISTADO UNIFICADO DE NIDOS Y ESTACIONES DE MUESTREO -->
     <div class="bg-white/95 backdrop-blur-sm rounded-2xl border border-brand-border shadow-md p-6 space-y-4">
       <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
@@ -150,6 +186,48 @@
 
   </main>
 
+  <!-- MODAL DE CONFIRMACIÓN PARA IMPORTAR JSON -->
+  <div id="importModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-stone-200 shadow-2xl max-w-lg w-full p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-stone-900">Confirmar Importación de Copia JSON</h3>
+          <p id="import-file-name" class="text-xs text-stone-500 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="cerrarModalImportacion()" class="text-stone-400 hover:text-stone-700 text-sm font-bold px-2">✕</button>
+      </div>
+
+      <div id="import-summary" class="bg-stone-50 border border-stone-200 rounded-xl p-3.5 text-xs text-stone-700 space-y-1.5"></div>
+
+      <div class="space-y-2 text-xs">
+        <label class="font-bold text-stone-800 block">Modo de escritura en Firebase:</label>
+        <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-stone-200 cursor-pointer hover:bg-stone-50">
+          <input type="radio" name="importMode" value="merge" checked class="mt-0.5">
+          <div>
+            <span class="font-bold text-stone-900">Combinar / Actualizar (Recomendado)</span>
+            <p class="text-stone-500">Añade registros nuevos y actualiza los que coincidan por clave sin borrar el resto.</p>
+          </div>
+        </label>
+        <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-rose-200 bg-rose-50/50 cursor-pointer hover:bg-rose-50">
+          <input type="radio" name="importMode" value="replace" class="mt-0.5">
+          <div>
+            <span class="font-bold text-rose-800">Reemplazar nodos incluidos en el archivo</span>
+            <p class="text-rose-700">Sobrescribe por completo los nodos presentes en el JSON. Úsalo solo si quieres restaurar un estado exacto.</p>
+          </div>
+        </label>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button type="button" onclick="cerrarModalImportacion()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700">
+          Cancelar
+        </button>
+        <button type="button" id="btnConfirmImport" onclick="ejecutarImportacionJSON()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow">
+          Confirmar e Importar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <footer class="bg-white/90 backdrop-blur-md border-t py-4 mt-auto text-center text-xs text-stone-500 font-medium flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
     <span>Tyto Alba Monitoreo — Firebase Cloud Mode</span>
     <span class="hidden sm:inline text-stone-300">•</span>
@@ -174,6 +252,16 @@
     const auth = firebase.auth();
     const db = firebase.database();
     let visitasInicializado = false;
+    let pendingImportPayload = null;
+
+    function setBackupStatus(msg, isError = false) {
+      const el = document.getElementById('backup-status-msg');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = isError
+        ? 'text-xs text-rose-700 font-semibold'
+        : 'text-xs text-emerald-800 font-medium';
+    }
 
     function iniciarContadorVisitasDashboard() {
       if (visitasInicializado) return;
@@ -220,6 +308,193 @@
 
     function cerrarSesion() {
       auth.signOut().then(() => window.location.href = 'index.html').catch(err => console.error(err));
+    }
+
+    function descargarArchivo(contenido, nombreArchivo, mimeType) {
+      const blob = new Blob([contenido], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nombreArchivo;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function fechaHoyISO() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    async function exportarBackupJSON() {
+      try {
+        setBackupStatus('Generando copia de seguridad JSON...');
+        const [snapNidos, snapEstaciones, snapControles] = await Promise.all([
+          db.ref('nidos').once('value'),
+          db.ref('estaciones').once('value'),
+          db.ref('controles_estaciones').once('value')
+        ]);
+
+        let anilladosVal = null;
+        try {
+          const snapAnillados = await db.ref('anillados').once('value');
+          if (snapAnillados.exists()) anilladosVal = snapAnillados.val();
+        } catch (_) {
+          // Opcional si no está cargado en este panel
+        }
+
+        const payload = {
+          proyecto: 'TytoAlbaMonitoreo',
+          exportadoEn: new Date().toISOString(),
+          datos: {
+            nidos: snapNidos.val() || {},
+            estaciones: snapEstaciones.val() || {},
+            controles_estaciones: snapControles.val() || {},
+            ...(anilladosVal !== null ? { anillados: anilladosVal } : {})
+          }
+        };
+
+        const fileName = `tyto_alba_backup_${fechaHoyISO()}.json`;
+        descargarArchivo(JSON.stringify(payload, null, 2), fileName, 'application/json;charset=utf-8');
+        setBackupStatus(`Copia JSON descargada: ${fileName}`);
+      } catch (err) {
+        console.error(err);
+        setBackupStatus(`Error al exportar JSON: ${err.message}`, true);
+      }
+    }
+
+    function escaparCSV(valor) {
+      if (valor === null || valor === undefined) return '';
+      const str = typeof valor === 'object' ? JSON.stringify(valor) : String(valor);
+      const limpio = str.replace(/\r?\n/g, ' ');
+      return `"${limpio.replace(/"/g, '""')}"`;
+    }
+
+    function exportarCSV(tipo) {
+      const sourceObj = tipo === 'estaciones' ? stationsData : nestsData;
+      const entries = Object.entries(sourceObj || {}).filter(([, v]) => v && typeof v === 'object');
+
+      if (entries.length === 0) {
+        setBackupStatus(`No hay datos de ${tipo} para exportar a CSV.`, true);
+        return;
+      }
+
+      const allKeys = Array.from(
+        entries.reduce((acc, [key, obj]) => {
+          acc.add('_clave_firebase');
+          Object.keys(obj).forEach(k => acc.add(k));
+          return acc;
+        }, new Set())
+      );
+
+      const sep = ';';
+      const lineas = [
+        allKeys.map(escaparCSV).join(sep),
+        ...entries.map(([key, obj]) =>
+          allKeys
+            .map(col => escaparCSV(col === '_clave_firebase' ? key : obj[col]))
+            .join(sep)
+        )
+      ];
+
+      const csvConBOM = '\uFEFF' + lineas.join('\r\n');
+      const fileName = `tyto_alba_${tipo}_${fechaHoyISO()}.csv`;
+      descargarArchivo(csvConBOM, fileName, 'text/csv;charset=utf-8');
+      setBackupStatus(`Exportado ${entries.length} registros de ${tipo} en ${fileName}`);
+    }
+
+    function manejarSeleccionImportJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          const rawData = parsed && parsed.datos && typeof parsed.datos === 'object' ? parsed.datos : parsed;
+
+          if (!rawData || typeof rawData !== 'object') {
+            throw new Error('El archivo JSON no tiene una estructura válida.');
+          }
+
+          const nodosValidos = ['nidos', 'estaciones', 'controles_estaciones', 'anillados'];
+          const extraidos = {};
+          const conteos = [];
+
+          nodosValidos.forEach(nodo => {
+            if (rawData[nodo] && typeof rawData[nodo] === 'object' && !Array.isArray(rawData[nodo])) {
+              extraidos[nodo] = rawData[nodo];
+              conteos.push(`<li><strong>${nodo}</strong>: ${Object.keys(rawData[nodo]).length} registros</li>`);
+            }
+          });
+
+          if (conteos.length === 0) {
+            throw new Error('No se encontraron nodos compatibles (nidos, estaciones, controles_estaciones, anillados).');
+          }
+
+          pendingImportPayload = extraidos;
+          document.getElementById('import-file-name').textContent = `Archivo: ${file.name}`;
+          document.getElementById('import-summary').innerHTML = `
+            <div class="font-bold text-stone-900">Nodos detectados en el archivo:</div>
+            <ul class="list-disc pl-5 space-y-0.5">${conteos.join('')}</ul>
+          `;
+
+          const modal = document.getElementById('importModal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        } catch (err) {
+          console.error(err);
+          setBackupStatus(`Archivo JSON no válido: ${err.message}`, true);
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function cerrarModalImportacion() {
+      pendingImportPayload = null;
+      const modal = document.getElementById('importModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function ejecutarImportacionJSON() {
+      if (!pendingImportPayload) return;
+      const selectedModeInput = document.querySelector('input[name="importMode"]:checked');
+      const mode = selectedModeInput ? selectedModeInput.value : 'merge';
+
+      if (mode === 'replace') {
+        const ok = confirm('ATENCIÓN: Vas a REEMPLAZAR por completo los nodos incluidos en el archivo JSON en Firebase Realtime Database. ¿Deseas continuar?');
+        if (!ok) return;
+      }
+
+      const btn = document.getElementById('btnConfirmImport');
+      btn.disabled = true;
+      btn.textContent = 'Importando...';
+
+      try {
+        const nodos = Object.keys(pendingImportPayload);
+        for (const nodo of nodos) {
+          const dataNodo = pendingImportPayload[nodo];
+          if (mode === 'replace') {
+            await db.ref(nodo).set(dataNodo);
+          } else {
+            await db.ref(nodo).update(dataNodo);
+          }
+        }
+        setBackupStatus(`Importación (${mode === 'replace' ? 'reemplazo' : 'combinar'}) completada en: ${nodos.join(', ')}.`);
+        cerrarModalImportacion();
+      } catch (err) {
+        console.error(err);
+        setBackupStatus(`Error al importar en Firebase: ${err.message}`, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Confirmar e Importar';
+      }
     }
 
     let map = null;
