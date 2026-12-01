@@ -524,15 +524,33 @@
       updateNestHistoryPreview();
     }
 
+    function extractDateToken(text) {
+      if (!text) return '';
+      const dmyMatch = String(text).match(/(\d{2}\/\d{2}\/\d{4})/);
+      if (dmyMatch) return dmyMatch[1];
+      const ymdMatch = String(text).match(/(\d{4}-\d{2}-\d{2})/);
+      if (ymdMatch) return formatDateToDDMMYYYY(ymdMatch[1]);
+      return '';
+    }
+
+    function splitNoteEntriesByDate(rawText) {
+      if (!rawText) return [];
+      const normalized = String(rawText).replace(/\r\n/g, '\n').trim();
+      if (!normalized) return [];
+
+      const withBreaks = normalized.replace(/(?:^|\s+)(?=\[(?:\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})\])/g, '\n');
+      return withBreaks
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+    }
+
     function renderNotesByYear() {
       const container = document.getElementById('notes-by-year-container');
       const rawNotes = document.getElementById('notes').value || '';
       const fallbackYear = extractYearFromDate(document.getElementById('layDate').value) || String(new Date().getFullYear());
 
-      const lines = rawNotes
-        .split('\\n')
-        .map(l => l.trim())
-        .filter(Boolean);
+      const lines = splitNoteEntriesByDate(rawNotes);
 
       if (lines.length === 0) {
         container.innerHTML = '';
@@ -542,11 +560,24 @@
       const grouped = {};
       let lastYear = fallbackYear;
 
-      lines.forEach(line => {
+      const parsedEntries = lines.map((line, idx) => {
+        const foundDate = extractDateToken(line);
         const y = extractYearFromDate(line) || lastYear || 'Sin año';
         if (extractYearFromDate(line)) lastYear = y;
-        if (!grouped[y]) grouped[y] = [];
-        grouped[y].push(line);
+        const cleanBody = line.replace(/^\[(?:\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})\]\s*/, '').trim();
+        return {
+          idx,
+          year: y,
+          dateLabel: foundDate || '',
+          ts: parseDateValue(foundDate),
+          body: cleanBody || line,
+          raw: line
+        };
+      });
+
+      parsedEntries.forEach(entry => {
+        if (!grouped[entry.year]) grouped[entry.year] = [];
+        grouped[entry.year].push(entry);
       });
 
       const sortedYears = Object.keys(grouped).sort((a, b) => {
@@ -555,17 +586,37 @@
         return b.localeCompare(a);
       });
 
+      sortedYears.forEach(y => {
+        grouped[y].sort((a, b) => (b.ts - a.ts) || (b.idx - a.idx));
+      });
+
       if (!selectedNotesYear || (selectedNotesYear !== 'ALL' && !grouped[selectedNotesYear])) {
         selectedNotesYear = sortedYears[0];
       }
 
-      const visibleLines = selectedNotesYear === 'ALL'
-        ? sortedYears.flatMap(y => grouped[y].map(item => ({ year: y, item })))
-        : (grouped[selectedNotesYear] || []).map(item => ({ year: selectedNotesYear, item }));
+      const visibleEntries = selectedNotesYear === 'ALL'
+        ? sortedYears.flatMap(y => grouped[y])
+        : (grouped[selectedNotesYear] || []);
 
       const tabsHtml = sortedYears.map(y => {
         const active = selectedNotesYear === y;
         return `<button type="button" onclick="selectNotesYearTab('${y}')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all ${active ? 'bg-brand-dark text-white' : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'}">${y} (${grouped[y].length})</button>`;
+      }).join('');
+
+      const rowsHtml = visibleEntries.map(entry => {
+        const dateBadge = entry.dateLabel
+          ? `<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-100 text-amber-900 shrink-0">${entry.dateLabel}</span>`
+          : `<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-stone-100 text-stone-600 shrink-0">${entry.year}</span>`;
+
+        return `
+          <div class="bg-white border border-stone-200 rounded-lg px-3 py-2 flex flex-wrap sm:flex-nowrap justify-between items-start gap-2">
+            <div class="flex items-start gap-2 min-w-0">
+              ${dateBadge}
+              <span class="text-[11px] text-stone-700 leading-snug">${entry.body}</span>
+            </div>
+            <span class="text-[10px] font-mono font-bold text-stone-400 shrink-0">${entry.year}</span>
+          </div>
+        `;
       }).join('');
 
       container.innerHTML = `
@@ -573,12 +624,12 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
               ${tabsHtml}
-              <button type="button" onclick="selectNotesYearTab('ALL')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${selectedNotesYear === 'ALL' ? 'bg-brand-accent text-white' : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'}">Todos (${lines.length})</button>
+              <button type="button" onclick="selectNotesYearTab('ALL')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${selectedNotesYear === 'ALL' ? 'bg-brand-accent text-white' : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'}">Todos (${parsedEntries.length})</button>
             </div>
             <span class="text-[10px] font-bold text-stone-400 uppercase">Por año</span>
           </div>
-          <div class="max-h-40 overflow-y-auto bg-white border border-stone-200/80 rounded-lg p-2 space-y-1 text-[11px] text-stone-700 leading-snug">
-            ${visibleLines.map(entry => `<div>${selectedNotesYear === 'ALL' ? `<span class="font-mono font-bold text-brand-dark mr-1">[${entry.year}]</span>` : ''}${entry.item}</div>`).join('')}
+          <div class="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+            ${rowsHtml}
           </div>
         </div>
       `;
