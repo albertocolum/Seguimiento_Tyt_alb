@@ -8,9 +8,6 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   
-  <!-- LIBRERÍA SHEETJS PARA EXPORTAR E IMPORTAR EXCEL (.xlsx) -->
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-
   <!-- LIBRERÍAS DE LEAFLET -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -120,43 +117,6 @@
       <div id="dashboard-map"></div>
     </div>
 
-    <!-- COPIAS DE SEGURIDAD, EXPORTACIÓN E IMPORTACIÓN -->
-    <div class="bg-white/95 backdrop-blur-sm rounded-2xl border border-brand-border shadow-md p-5 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-sm font-extrabold text-stone-900 tracking-tight flex items-center gap-2">
-            <i data-lucide="hard-drive-download" class="w-4 h-4 text-emerald-700"></i>
-            <span>Copias de Seguridad, Exportación e Importación (Excel y JSON)</span>
-          </h2>
-          <p id="backup-status-msg" class="text-xs text-stone-500">Exporta o importa tus datos en libro Excel (.xlsx) con pestañas o en respaldo JSON completo.</p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="exportarExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition-all shadow-sm inline-flex items-center gap-1.5">
-            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-            <span>Exportar Excel (.xlsx)</span>
-          </button>
-
-          <label class="bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition-all shadow-sm inline-flex items-center gap-1.5 cursor-pointer">
-            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-            <span>Importar Excel (.xlsx)</span>
-            <input type="file" id="importExcelInput" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="hidden" onchange="manejarSeleccionImportExcel(event)">
-          </label>
-
-          <button type="button" onclick="exportarBackupJSON()" class="bg-stone-800 hover:bg-stone-900 text-white text-xs font-semibold px-3 py-2 rounded-xl transition-all shadow-sm inline-flex items-center gap-1.5">
-            <i data-lucide="download" class="w-3.5 h-3.5 text-amber-400"></i>
-            <span>Copia JSON</span>
-          </button>
-
-          <label class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition-all shadow-sm inline-flex items-center gap-1.5 cursor-pointer">
-            <i data-lucide="file-json" class="w-3.5 h-3.5"></i>
-            <span>Importar JSON</span>
-            <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" onchange="manejarSeleccionImportJSON(event)">
-          </label>
-        </div>
-      </div>
-    </div>
-
     <!-- LISTADO UNIFICADO DE NIDOS Y ESTACIONES DE MUESTREO -->
     <div class="bg-white/95 backdrop-blur-sm rounded-2xl border border-brand-border shadow-md p-6 space-y-4">
       <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
@@ -190,56 +150,7 @@
 
   </main>
 
-  <!-- MODAL DE CONFIRMACIÓN PARA IMPORTAR (EXCEL O JSON) -->
-  <div id="importModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-stone-200 shadow-2xl max-w-lg w-full p-6 space-y-4">
-      <div class="flex items-start justify-between gap-3 border-b pb-3">
-        <div>
-          <h3 id="import-modal-title" class="text-base font-extrabold text-stone-900">Confirmar Importación</h3>
-          <p id="import-file-name" class="text-xs text-stone-500 mt-0.5"></p>
-        </div>
-        <button type="button" onclick="cerrarModalImportacion()" class="text-stone-400 hover:text-stone-700 text-sm font-bold px-2">✕</button>
-      </div>
-
-      <div id="import-summary" class="bg-stone-50 border border-stone-200 rounded-xl p-3.5 text-xs text-stone-700 space-y-1.5"></div>
-
-      <div class="space-y-2 text-xs">
-        <label class="font-bold text-stone-800 block">Modo de escritura en Firebase:</label>
-        <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-stone-200 cursor-pointer hover:bg-stone-50">
-          <input type="radio" name="importMode" value="merge" checked class="mt-0.5">
-          <div>
-            <span class="font-bold text-stone-900">Combinar / Actualizar (Recomendado)</span>
-            <p class="text-stone-500">Añade registros nuevos y actualiza los que coincidan por clave sin borrar el resto.</p>
-          </div>
-        </label>
-        <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-rose-200 bg-rose-50/50 cursor-pointer hover:bg-rose-50">
-          <input type="radio" name="importMode" value="replace" class="mt-0.5">
-          <div>
-            <span class="font-bold text-rose-800">Reemplazar hojas/nodos incluidos en el archivo</span>
-            <p class="text-rose-700">Sobrescribe por completo los nodos presentes en el archivo. Úsalo solo si quieres restaurar un estado exacto.</p>
-          </div>
-        </label>
-      </div>
-
-      <div class="flex justify-end gap-2 pt-2 border-t">
-        <button type="button" onclick="cerrarModalImportacion()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700">
-          Cancelar
-        </button>
-        <button type="button" id="btnConfirmImport" onclick="ejecutarImportacion()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white shadow">
-          Confirmar e Importar
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <footer class="bg-white/90 backdrop-blur-md border-t py-4 mt-auto text-center text-xs text-stone-500 font-medium flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
-    <span>Tyto Alba Monitoreo — Firebase Cloud Mode</span>
-    <span class="hidden sm:inline text-stone-300">•</span>
-    <span class="inline-flex items-center gap-1.5 bg-stone-100 text-stone-700 px-2.5 py-1 rounded-full border border-stone-200">
-      <i data-lucide="eye" class="w-3.5 h-3.5 text-emerald-700"></i>
-      Visitas al panel: <strong id="contador-visitas" class="font-semibold text-stone-900">—</strong>
-    </span>
-  </footer>
+  <footer class="bg-white/90 backdrop-blur-md border-t py-4 mt-auto text-center text-xs text-stone-500 font-medium">Tyto Alba Monitoreo — Firebase Cloud Mode</footer>
 
   <script>
     const firebaseConfig = {
@@ -255,384 +166,13 @@
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.database();
-    let visitasInicializado = false;
-    let pendingImportPayload = null;
-
-    function setBackupStatus(msg, isError = false) {
-      const el = document.getElementById('backup-status-msg');
-      if (!el) return;
-      el.textContent = msg;
-      el.className = isError
-        ? 'text-xs text-rose-700 font-semibold'
-        : 'text-xs text-emerald-800 font-medium';
-    }
-
-    function iniciarContadorVisitasDashboard() {
-      if (visitasInicializado) return;
-      visitasInicializado = true;
-
-      const elContador = document.getElementById('contador-visitas');
-      const refVisitas = db.ref('estadisticas/visitas_dashboard');
-      const claveSesion = 'visita_dashboard_contada_v1';
-
-      if (!sessionStorage.getItem(claveSesion)) {
-        refVisitas
-          .transaction(actual => (Number(actual) || 0) + 1)
-          .then(res => {
-            if (res.committed) {
-              sessionStorage.setItem(claveSesion, '1');
-            }
-          })
-          .catch(err => {
-            console.warn('No se pudo registrar la visita:', err.code || err.message);
-          });
-      }
-
-      refVisitas.on(
-        'value',
-        snap => {
-          if (elContador) {
-            elContador.textContent = (Number(snap.val()) || 0).toLocaleString('es-ES');
-          }
-        },
-        err => {
-          console.warn('No se pudo leer el contador de visitas:', err.code || err.message);
-          if (elContador) elContador.textContent = '0';
-        }
-      );
-    }
 
     auth.onAuthStateChanged(user => {
-      if (!user) {
-        window.location.href = 'index.html';
-        return;
-      }
-      iniciarContadorVisitasDashboard();
+      if (!user) window.location.href = 'index.html';
     });
 
     function cerrarSesion() {
       auth.signOut().then(() => window.location.href = 'index.html').catch(err => console.error(err));
-    }
-
-    function descargarArchivo(contenido, nombreArchivo, mimeType) {
-      const blob = new Blob([contenido], { type: mimeType });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = nombreArchivo;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
-    function fechaHoyISO() {
-      const d = new Date();
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      const dd = String(d.getDate()).padStart(2, '0');
-      return `${yyyy}-${mm}-${dd}`;
-    }
-
-    function objetoAFilasExcel(objNodo) {
-      const entries = Object.entries(objNodo || {}).filter(([, v]) => v && typeof v === 'object');
-      if (entries.length === 0) return [];
-
-      return entries.map(([key, item]) => {
-        const fila = { _clave_firebase: key };
-        Object.entries(item).forEach(([k, val]) => {
-          if (val !== null && typeof val === 'object') {
-            fila[k] = JSON.stringify(val);
-          } else {
-            fila[k] = val ?? '';
-          }
-        });
-        return fila;
-      });
-    }
-
-    function ajustarAnchoColumnas(ws, filas) {
-      if (!filas || filas.length === 0) return;
-      const headers = Object.keys(filas[0]);
-      ws['!cols'] = headers.map(h => {
-        const maxLen = filas.reduce((max, row) => {
-          const len = String(row[h] ?? '').length;
-          return len > max ? len : max;
-        }, h.length);
-        return { wch: Math.min(Math.max(maxLen + 3, 12), 45) };
-      });
-    }
-
-    async function exportarExcel() {
-      if (typeof XLSX === 'undefined') {
-        setBackupStatus('No se pudo cargar la librería de Excel (revisa conexión a internet).', true);
-        return;
-      }
-
-      try {
-        setBackupStatus('Generando libro Excel (.xlsx)...');
-        const [snapNidos, snapEstaciones, snapControles, snapAnillados] = await Promise.all([
-          db.ref('nidos').once('value'),
-          db.ref('estaciones').once('value'),
-          db.ref('controles_estaciones').once('value'),
-          db.ref('anillados').once('value')
-        ]);
-
-        const hojas = [
-          { nombre: 'Nidos', datos: objetoAFilasExcel(snapNidos.val()) },
-          { nombre: 'Estaciones', datos: objetoAFilasExcel(snapEstaciones.val()) },
-          { nombre: 'Controles', datos: objetoAFilasExcel(snapControles.val()) },
-          { nombre: 'Anillados', datos: objetoAFilasExcel(snapAnillados.val()) }
-        ];
-
-        const wb = XLSX.utils.book_new();
-        let totalRegistros = 0;
-
-        hojas.forEach(h => {
-          const filas = h.datos.length > 0 ? h.datos : [{ _clave_firebase: '' }];
-          totalRegistros += h.datos.length;
-          const ws = XLSX.utils.json_to_sheet(filas);
-          ajustarAnchoColumnas(ws, filas);
-          XLSX.utils.book_append_sheet(wb, ws, h.nombre);
-        });
-
-        const fileName = `tyto_alba_datos_${fechaHoyISO()}.xlsx`;
-        XLSX.writeFile(wb, fileName);
-        setBackupStatus(`Excel exportado (${totalRegistros} registros en 4 pestañas): ${fileName}`);
-      } catch (err) {
-        console.error(err);
-        setBackupStatus(`Error al exportar Excel: ${err.message}`, true);
-      }
-    }
-
-    function normalizarValorCelda(val) {
-      if (val === undefined || val === null) return '';
-      if (typeof val === 'string') {
-        const trimmed = val.trim();
-        if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
-          try {
-            return JSON.parse(trimmed);
-          } catch (_) {
-            return val;
-          }
-        }
-        return val;
-      }
-      return val;
-    }
-
-    function mapearNombreHojaANodo(sheetName) {
-      const norm = String(sheetName || '').trim().toLowerCase();
-      if (norm === 'nidos') return 'nidos';
-      if (norm === 'estaciones') return 'estaciones';
-      if (norm === 'controles' || norm === 'controles_estaciones') return 'controles_estaciones';
-      if (norm === 'anillados') return 'anillados';
-      return null;
-    }
-
-    function manejarSeleccionImportExcel(event) {
-      const file = event.target.files && event.target.files[0];
-      event.target.value = '';
-      if (!file) return;
-
-      if (typeof XLSX === 'undefined') {
-        setBackupStatus('No se pudo cargar la librería de Excel.', true);
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const data = new Uint8Array(e.target.result);
-          const workbook = XLSX.read(data, { type: 'array' });
-
-          const extraidos = {};
-          const conteos = [];
-
-          workbook.SheetNames.forEach(sheetName => {
-            const nodo = mapearNombreHojaANodo(sheetName);
-            if (!nodo) return;
-
-            const ws = workbook.Sheets[sheetName];
-            const filas = XLSX.utils.sheet_to_json(ws, { defval: '' });
-            const mapaNodo = {};
-
-            filas.forEach(fila => {
-              const registro = {};
-              let clave = String(fila._clave_firebase || '').trim();
-
-              Object.entries(fila).forEach(([col, rawVal]) => {
-                if (col === '_clave_firebase') return;
-                const val = normalizarValorCelda(rawVal);
-                if (val !== '') {
-                  registro[col] = val;
-                }
-              });
-
-              if (Object.keys(registro).length === 0) return;
-
-              if (!clave) {
-                if (nodo === 'nidos' && registro.nestId) {
-                  clave = String(registro.nestId).trim().replace(/[.#$\[\]\/]/g, '_');
-                } else if (nodo === 'estaciones' && registro.stationId) {
-                  clave = String(registro.stationId).trim().replace(/[.#$\[\]\/]/g, '_');
-                } else {
-                  clave = db.ref(nodo).push().key;
-                }
-              }
-
-              mapaNodo[clave] = registro;
-            });
-
-            const numRegs = Object.keys(mapaNodo).length;
-            if (numRegs > 0) {
-              extraidos[nodo] = mapaNodo;
-              conteos.push(`<li><strong>${sheetName} → ${nodo}</strong>: ${numRegs} registros</li>`);
-            }
-          });
-
-          if (conteos.length === 0) {
-            throw new Error('No se encontraron filas con datos en las pestañas Nidos, Estaciones, Controles o Anillados.');
-          }
-
-          pendingImportPayload = extraidos;
-          document.getElementById('import-modal-title').textContent = 'Confirmar Importación desde Excel (.xlsx)';
-          document.getElementById('import-file-name').textContent = `Archivo: ${file.name}`;
-          document.getElementById('import-summary').innerHTML = `
-            <div class="font-bold text-stone-900">Pestañas detectadas en el Excel:</div>
-            <ul class="list-disc pl-5 space-y-0.5">${conteos.join('')}</ul>
-          `;
-
-          const modal = document.getElementById('importModal');
-          modal.classList.remove('hidden');
-          modal.classList.add('flex');
-        } catch (err) {
-          console.error(err);
-          setBackupStatus(`Error al leer Excel: ${err.message}`, true);
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    }
-
-    async function exportarBackupJSON() {
-      try {
-        setBackupStatus('Generando copia de seguridad JSON...');
-        const [snapNidos, snapEstaciones, snapControles, snapAnillados] = await Promise.all([
-          db.ref('nidos').once('value'),
-          db.ref('estaciones').once('value'),
-          db.ref('controles_estaciones').once('value'),
-          db.ref('anillados').once('value')
-        ]);
-
-        const payload = {
-          proyecto: 'TytoAlbaMonitoreo',
-          exportadoEn: new Date().toISOString(),
-          datos: {
-            nidos: snapNidos.val() || {},
-            estaciones: snapEstaciones.val() || {},
-            controles_estaciones: snapControles.val() || {},
-            anillados: snapAnillados.val() || {}
-          }
-        };
-
-        const fileName = `tyto_alba_backup_${fechaHoyISO()}.json`;
-        descargarArchivo(JSON.stringify(payload, null, 2), fileName, 'application/json;charset=utf-8');
-        setBackupStatus(`Copia JSON descargada: ${fileName}`);
-      } catch (err) {
-        console.error(err);
-        setBackupStatus(`Error al exportar JSON: ${err.message}`, true);
-      }
-    }
-
-    function manejarSeleccionImportJSON(event) {
-      const file = event.target.files && event.target.files[0];
-      event.target.value = '';
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result || ''));
-          const rawData = parsed && parsed.datos && typeof parsed.datos === 'object' ? parsed.datos : parsed;
-
-          if (!rawData || typeof rawData !== 'object') {
-            throw new Error('El archivo JSON no tiene una estructura válida.');
-          }
-
-          const nodosValidos = ['nidos', 'estaciones', 'controles_estaciones', 'anillados'];
-          const extraidos = {};
-          const conteos = [];
-
-          nodosValidos.forEach(nodo => {
-            if (rawData[nodo] && typeof rawData[nodo] === 'object' && !Array.isArray(rawData[nodo])) {
-              extraidos[nodo] = rawData[nodo];
-              conteos.push(`<li><strong>${nodo}</strong>: ${Object.keys(rawData[nodo]).length} registros</li>`);
-            }
-          });
-
-          if (conteos.length === 0) {
-            throw new Error('No se encontraron nodos compatibles (nidos, estaciones, controles_estaciones, anillados).');
-          }
-
-          pendingImportPayload = extraidos;
-          document.getElementById('import-modal-title').textContent = 'Confirmar Importación desde JSON';
-          document.getElementById('import-file-name').textContent = `Archivo: ${file.name}`;
-          document.getElementById('import-summary').innerHTML = `
-            <div class="font-bold text-stone-900">Nodos detectados en el archivo:</div>
-            <ul class="list-disc pl-5 space-y-0.5">${conteos.join('')}</ul>
-          `;
-
-          const modal = document.getElementById('importModal');
-          modal.classList.remove('hidden');
-          modal.classList.add('flex');
-        } catch (err) {
-          console.error(err);
-          setBackupStatus(`Archivo JSON no válido: ${err.message}`, true);
-        }
-      };
-      reader.readAsText(file, 'utf-8');
-    }
-
-    function cerrarModalImportacion() {
-      pendingImportPayload = null;
-      const modal = document.getElementById('importModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    async function ejecutarImportacion() {
-      if (!pendingImportPayload) return;
-      const selectedModeInput = document.querySelector('input[name="importMode"]:checked');
-      const mode = selectedModeInput ? selectedModeInput.value : 'merge';
-
-      if (mode === 'replace') {
-        const ok = confirm('ATENCIÓN: Vas a REEMPLAZAR por completo los nodos incluidos en este archivo en Firebase Realtime Database. ¿Deseas continuar?');
-        if (!ok) return;
-      }
-
-      const btn = document.getElementById('btnConfirmImport');
-      btn.disabled = true;
-      btn.textContent = 'Importando...';
-
-      try {
-        const nodos = Object.keys(pendingImportPayload);
-        for (const nodo of nodos) {
-          const dataNodo = pendingImportPayload[nodo];
-          if (mode === 'replace') {
-            await db.ref(nodo).set(dataNodo);
-          } else {
-            await db.ref(nodo).update(dataNodo);
-          }
-        }
-        setBackupStatus(`Importación (${mode === 'replace' ? 'reemplazo' : 'combinar'}) completada en: ${nodos.join(', ')}.`);
-        cerrarModalImportacion();
-      } catch (err) {
-        console.error(err);
-        setBackupStatus(`Error al importar en Firebase: ${err.message}`, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Confirmar e Importar';
-      }
     }
 
     let map = null;
@@ -667,46 +207,6 @@
         const normRef = normalizeCode(ref);
         return normRef && (normRef === normStId || normRef === normKey);
       }).length;
-    }
-
-    function getStationCaptureTheme(st) {
-      const raw = String(
-        (st && (st.captureType || st.tipoCaptura || st.recordType || st.tipo || st.stationType)) || ''
-      )
-        .trim()
-        .toLowerCase();
-
-      if (raw.includes('recuper')) {
-        return {
-          label: 'Recuperación',
-          mapColor: '#7c3aed',
-          cardClass: 'bg-violet-50/95 hover:bg-violet-50 border-violet-400 hover:border-violet-600',
-          badgeClass: 'bg-violet-600 text-white',
-          titleTextClass: 'text-violet-900',
-          dividerClass: 'border-violet-900/15'
-        };
-      }
-
-      if (raw.includes('control')) {
-        return {
-          label: 'Control',
-          mapColor: '#ea580c',
-          cardClass: 'bg-orange-50/95 hover:bg-orange-50 border-orange-400 hover:border-orange-600',
-          badgeClass: 'bg-orange-600 text-white',
-          titleTextClass: 'text-orange-900',
-          dividerClass: 'border-orange-900/15'
-        };
-      }
-
-      // Por defecto: Anillamiento nuevo
-      return {
-        label: 'Anillamiento nuevo',
-        mapColor: '#059669',
-        cardClass: 'bg-emerald-50/95 hover:bg-emerald-50 border-emerald-400 hover:border-emerald-600',
-        badgeClass: 'bg-emerald-700 text-white',
-        titleTextClass: 'text-emerald-900',
-        dividerClass: 'border-emerald-900/15'
-      };
     }
 
     function getPairRings(nest) {
@@ -819,19 +319,18 @@
       Object.entries(stationsData || {}).forEach(([key, st]) => {
         if (!st || typeof st !== 'object') return;
         const stId = st.stationId || key;
-        const captureTheme = getStationCaptureTheme(st);
+        const stType = st.stationType || 'Anillamiento';
         const searchBlob = [
           stId,
           st.stationName || '',
           st.stationLocation || '',
-          st.stationType || '',
-          captureTheme.label
+          stType
         ].join(' ').toUpperCase();
 
         combined.push({
           kind: 'station',
           stationKey: key,
-          captureTheme,
+          stationType: stType,
           sortKey: String(stId).toUpperCase(),
           raw: st,
           searchBlob
@@ -873,23 +372,22 @@
         } else {
           const st = item.raw;
           const stId = st.stationId || item.stationKey;
-          const cTheme = item.captureTheme || getStationCaptureTheme(st);
           const lat = parseFloat(st.lat);
           const lng = parseFloat(st.lng);
           if (!isNaN(lat) && !isNaN(lng)) {
             const marker = L.circleMarker([lat, lng], {
               radius: 8,
-              fillColor: cTheme.mapColor,
+              fillColor: '#0ea5e9',
               color: '#ffffff',
               weight: 2.5,
               opacity: 1,
               fillOpacity: 0.95
             }).bindPopup(`
               <div class="text-xs space-y-1">
-                <div class="font-extrabold text-sm ${cTheme.titleTextClass}">Estación: ${stId}</div>
+                <div class="font-extrabold text-sm text-sky-900">Estación: ${stId}</div>
                 <div class="font-semibold">${st.stationName || ''}</div>
                 ${st.stationLocation ? `<div class="text-stone-600">${st.stationLocation}</div>` : ''}
-                <div>Tipo: <strong>${cTheme.label}</strong></div>
+                <div>Tipo: <strong>${st.stationType || 'Anillamiento'}</strong></div>
                 <div class="pt-1"><a href="estaciones.html" class="text-sky-700 font-bold underline">Ir a Estaciones →</a></div>
               </div>
             `);
@@ -943,23 +441,23 @@
         } else {
           const st = item.raw;
           const stId = st.stationId || item.stationKey;
-          const cTheme = item.captureTheme || getStationCaptureTheme(st);
+          const stType = st.stationType || 'Anillamiento';
           const controlsCount = countControlsForStation(item.stationKey, st);
           const hasCoords = !isNaN(parseFloat(st.lat)) && !isNaN(parseFloat(st.lng));
 
           html += `
-            <a href="estaciones.html" class="block border-2 rounded-xl p-4 transition-all shadow-sm space-y-2.5 ${cTheme.cardClass}">
+            <a href="estaciones.html" class="block border-2 bg-sky-50/95 hover:bg-sky-50 border-sky-400 hover:border-sky-600 rounded-xl p-4 transition-all shadow-sm space-y-2.5">
               <div class="flex justify-between items-start gap-2">
                 <div>
-                  <div class="text-xs font-bold uppercase tracking-wide ${cTheme.titleTextClass}">Estación de Muestreo</div>
+                  <div class="text-xs font-bold uppercase text-sky-800 tracking-wide">Estación de Muestreo</div>
                   <div class="text-sm font-extrabold text-stone-900">${stId}</div>
                   <div class="text-xs font-semibold text-stone-700">${st.stationName || 'Sin denominación'}</div>
                   <div class="text-xs text-stone-600">${st.stationLocation || 'Sin localidad'}</div>
                 </div>
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${cTheme.badgeClass}">${cTheme.label}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-sky-600 text-white">Estaciones</span>
               </div>
-              <div class="text-xs text-stone-700 flex flex-wrap justify-between gap-2 pt-1.5 border-t ${cTheme.dividerClass}">
-                <span>Tipo: <strong>${cTheme.label}</strong> · Controles: <strong>${controlsCount}</strong></span>
+              <div class="text-xs text-stone-700 flex flex-wrap justify-between gap-2 pt-1.5 border-t border-sky-900/15">
+                <span>Tipo: <strong>${stType}</strong> · Controles: <strong>${controlsCount}</strong></span>
                 <span>${hasCoords ? `GPS: <strong>${Number(st.lat).toFixed(4)}, ${Number(st.lng).toFixed(4)}</strong>` : '<span class="text-stone-400">Sin coordenadas</span>'}</span>
               </div>
             </a>
