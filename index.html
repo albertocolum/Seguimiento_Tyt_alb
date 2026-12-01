@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tyto Alba | Acceso al Sistema</title>
+  <title>Tyto Alba | Acceso y Seguimiento</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -13,27 +13,12 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
 
-  <!-- LIBRERÍA DE EMAILJS -->
-  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-  <script type="text/javascript">
-    (function() {
-      emailjs.init("ef5v5aGMnU4LJTrbg");
-    })();
-  </script>
-
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            brand: {
-              dark: '#1e382b',
-              hover: '#162b20',
-              accent: '#c88a4b',
-              accentHover: '#b5793e',
-              bg: '#f4f3ed',
-              border: '#e5e3d7'
-            }
+            brand: { dark: '#1e382b', hover: '#162b20', accent: '#c88a4b', accentHover: '#b5793e', bg: '#f4f3ed', border: '#e5e3d7' }
           }
         }
       }
@@ -41,165 +26,128 @@
   </script>
   <style>
     body {
-      background-image: linear-gradient(rgba(30, 41, 59, 0.55), rgba(30, 41, 59, 0.55)), url('https://raw.githubusercontent.com/albertocolum/Seguimiento_Tyt_alb/main/fondo.jpg');
+      background-image: linear-gradient(rgba(30, 41, 59, 0.52), rgba(30, 41, 59, 0.52)), url('https://raw.githubusercontent.com/albertocolum/Seguimiento_Tyt_alb/main/fondo.jpg');
       background-attachment: fixed;
       background-position: center 25%;
       background-repeat: no-repeat;
       background-size: cover;
     }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-enter {
+      animation: modalIn 0.2s ease-out forwards;
+    }
   </style>
 </head>
-<body class="text-stone-800 font-sans min-h-screen flex flex-col justify-between items-center p-4">
+<body class="text-stone-800 font-sans min-h-screen flex flex-col justify-between">
 
-  <div class="w-full max-w-md my-auto space-y-6">
-
-    <!-- CABECERA CON LOGO -->
-    <div class="text-center space-y-3">
-      <div class="w-20 h-20 mx-auto rounded-full bg-white p-1 border-4 border-emerald-500/30 flex items-center justify-center overflow-hidden shadow-xl">
-        <img src="logo.png" alt="Grupo Naturalista GER" class="w-full h-full object-cover rounded-full" onerror="this.src='https://raw.githubusercontent.com/albertocolum/Seguimiento_Tyt_alb/main/logo_ger.png'">
+  <!-- NAVBAR -->
+  <header class="bg-brand-dark/95 backdrop-blur-md text-white sticky top-0 z-40 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-20">
+      <div class="flex items-center space-x-3.5">
+        <div class="w-12 h-12 rounded-full bg-white p-0.5 border-2 border-emerald-500/30 flex items-center justify-center overflow-hidden shadow-inner shrink-0">
+          <img src="logo.png" alt="Grupo Naturalista GER" class="w-full h-full object-cover rounded-full" onerror="this.src='https://raw.githubusercontent.com/albertocolum/Seguimiento_Tyt_alb/main/logo_ger.png'">
+        </div>
+        <div class="flex items-baseline space-x-2.5">
+          <span class="text-xl font-bold tracking-tight">Tyto Alba</span>
+          <span class="text-white/40 font-light hidden sm:inline">|</span>
+          <span class="text-xs font-semibold tracking-wide text-emerald-400 hidden sm:inline">GER (Grup d'Estudi i Protecció dels Rapinyaires)</span>
+          <span class="text-xs font-semibold tracking-wide text-emerald-400 sm:hidden">GER</span>
+        </div>
       </div>
-      <div>
-        <h1 class="text-2xl font-extrabold text-white tracking-tight">Tyto Alba</h1>
-        <p class="text-xs text-emerald-400 font-semibold tracking-wide">GER (Grup d'Estudi i Protecció dels Rapinyaires)</p>
+      <div class="text-xs font-semibold text-emerald-300/90 hidden sm:block">
+        Control y Seguimiento de Nidos
       </div>
     </div>
+  </header>
 
-    <!-- TARJETA DE LOGIN -->
-    <div class="bg-white/95 backdrop-blur-md rounded-2xl border border-stone-200 shadow-2xl p-6 sm:p-8 space-y-6">
-      
-      <div class="border-b border-stone-200 pb-3">
-        <h2 class="text-lg font-bold text-stone-900 flex items-center gap-2">
-          <i data-lucide="lock" class="w-5 h-5 text-brand-accent"></i> Iniciar Sesión
-        </h2>
-        <p class="text-xs text-stone-500 mt-0.5">Accede con tus credenciales autorizadas.</p>
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex-grow w-full flex items-center justify-center">
+    <div class="bg-white/95 backdrop-blur-sm rounded-2xl border border-brand-border shadow-xl max-w-md w-full p-6 sm:p-8 space-y-6">
+
+      <div class="text-center space-y-1.5 border-b pb-4">
+        <div class="w-12 h-12 rounded-2xl bg-brand-dark text-amber-300 flex items-center justify-center mx-auto shadow">
+          <i data-lucide="shield-check" class="w-6 h-6"></i>
+        </div>
+        <h1 class="text-xl font-extrabold text-stone-900 tracking-tight">Iniciar Sesión</h1>
+        <p class="text-xs text-stone-500">Accede con tu correo y contraseña autorizados.</p>
       </div>
 
-      <!-- MENSAJES DE ESTADO DE LOGIN -->
-      <div id="login-alert" class="hidden p-3 rounded-xl text-xs font-semibold flex items-center gap-2"></div>
+      <div id="login-alert" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-semibold"></div>
 
-      <!-- FORMULARIO DE ACCESO -->
       <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
-        
         <div>
-          <label class="block text-xs font-bold text-stone-700 mb-1">Correo Electrónico</label>
-          <div class="relative">
-            <i data-lucide="mail" class="w-4 h-4 text-stone-400 absolute left-3 top-3"></i>
-            <input type="email" id="email" required placeholder="usuario@ejemplo.com" class="w-full pl-9 pr-3 py-2 border rounded-xl text-xs bg-white focus:ring-2 focus:ring-brand-accent focus:outline-none">
-          </div>
+          <label for="loginEmail" class="block text-xs font-bold text-stone-700 mb-1">Correo electrónico *</label>
+          <input type="email" id="loginEmail" required autocomplete="email" placeholder="usuario@correo.com" class="w-full px-3.5 py-2.5 border rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-brand-dark/30">
         </div>
 
         <div>
-          <div class="flex justify-between items-center mb-1">
-            <label class="block text-xs font-bold text-stone-700">Contraseña</label>
-            <button type="button" onclick="sendPasswordReset()" class="text-[11px] font-semibold text-brand-accent hover:underline">¿Olvidaste la contraseña?</button>
-          </div>
-          <div class="relative">
-            <i data-lucide="key-round" class="w-4 h-4 text-stone-400 absolute left-3 top-3"></i>
-            <input type="password" id="password" required placeholder="••••••••" class="w-full pl-9 pr-9 py-2 border rounded-xl text-xs bg-white focus:ring-2 focus:ring-brand-accent focus:outline-none">
-            <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-2.5 text-stone-400 hover:text-stone-600">
-              <i id="togglePassIcon" data-lucide="eye" class="w-4 h-4"></i>
-            </button>
-          </div>
+          <label for="loginPassword" class="block text-xs font-bold text-stone-700 mb-1">Contraseña *</label>
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 border rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-brand-dark/30">
         </div>
 
-        <button type="submit" id="loginBtn" class="w-full bg-brand-dark hover:bg-brand-hover text-white font-semibold py-2.5 rounded-xl transition-all shadow-md flex justify-center items-center gap-2 text-xs">
-          <i data-lucide="log-in" class="w-4 h-4"></i> Entrar al Sistema
+        <button type="submit" id="loginSubmitBtn" class="w-full bg-brand-dark hover:bg-brand-hover text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow-md transition-all inline-flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Entrar</span>
         </button>
-
       </form>
 
-      <!-- BOTÓN PARA ABRIR EL MODAL DE CONTACTO -->
-      <div class="border-t border-stone-200 pt-4 text-center">
-        <p class="text-xs text-stone-500">¿No tienes cuenta de acceso?</p>
-        <button type="button" onclick="openAdminModal()" class="mt-1 text-xs font-bold text-brand-accent hover:text-brand-accentHover transition-all inline-flex items-center gap-1.5">
-          <i data-lucide="user-plus" class="w-4 h-4"></i> Contactar con el administrador
-        </button>
+      <div class="pt-3 border-t text-center space-y-2">
+        <p class="text-[11px] text-stone-500">
+          ¿Necesitas solicitar acceso? Escribe a
+          <a href="mailto:almarero@gmail.com?subject=Solicitud%20de%20acceso%20Tyto%20Alba" class="font-bold text-brand-dark underline hover:text-brand-accent">almarero@gmail.com</a>
+        </p>
       </div>
 
     </div>
-
-  </div>
-
-  <!-- MODAL DE CONTACTO CON EL ADMINISTRADOR -->
-  <div id="adminModal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-2xl shadow-2xl border border-stone-200 w-full max-w-md p-6 space-y-4">
-      
-      <div class="flex justify-between items-center border-b pb-3">
-        <h3 class="text-base font-bold text-stone-900 flex items-center gap-2">
-          <i data-lucide="message-square" class="w-5 h-5 text-brand-accent"></i> Solicitud de Acceso
-        </h3>
-        <button type="button" onclick="closeAdminModal()" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div id="modal-alert" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
-
-      <form id="contactAdminForm" onsubmit="handleSendAdminRequest(event)" class="space-y-3">
-        <div>
-          <label class="block text-xs font-bold text-stone-700 mb-1">Tu Nombre Completo *</label>
-          <input type="text" id="reqName" required placeholder="Ej. Alberto Colom" class="w-full px-3 py-2 border rounded-xl text-xs bg-white">
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-stone-700 mb-1">Tu Correo Electrónico *</label>
-          <input type="email" id="reqEmail" required placeholder="tuemail@ejemplo.com" class="w-full px-3 py-2 border rounded-xl text-xs bg-white">
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-stone-700 mb-1">Mensaje o Motivo *</label>
-          <textarea id="reqMessage" required rows="3" placeholder="Hola, solicito acceso al sistema de seguimiento de nidos..." class="w-full px-3 py-2 border rounded-xl text-xs bg-white"></textarea>
-        </div>
-
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 text-stone-600 hover:bg-stone-200 transition-all">Cancelar</button>
-          <button type="submit" id="sendReqBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-brand-accent hover:bg-brand-accentHover text-white transition-all shadow-sm flex items-center gap-1.5">
-            <i data-lucide="send" class="w-3.5 h-3.5"></i> Enviar Solicitud
-          </button>
-        </div>
-      </form>
-
-    </div>
-  </div>
+  </main>
 
   <!-- MODAL OBLIGATORIO DE CAMBIO DE CONTRASEÑA EN PRIMER ACCESO -->
-  <div id="forcePasswordModal" class="fixed inset-0 bg-stone-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-2xl shadow-2xl border border-stone-200 w-full max-w-md p-6 space-y-4">
-
-      <div class="flex justify-between items-center border-b pb-3">
-        <h3 class="text-base font-bold text-stone-900 flex items-center gap-2">
-          <i data-lucide="key-round" class="w-5 h-5 text-brand-accent"></i> Cambio de Contraseña Obligatorio
-        </h3>
-      </div>
-
-      <p class="text-xs text-stone-600 leading-relaxed">
-        Es la primera vez que accedes con esta cuenta. Debes establecer una contraseña nueva antes de entrar al sistema.
-      </p>
-
-      <div id="force-pw-alert" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
-
-      <form id="forcePasswordForm" onsubmit="handleFirstLoginPasswordUpdate(event)" class="space-y-3">
-        <div>
-          <label class="block text-xs font-bold text-stone-700 mb-1">Nueva Contraseña *</label>
-          <input type="password" id="newPasswordInput" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres" class="w-full px-3 py-2 border rounded-xl text-xs bg-white focus:ring-2 focus:ring-brand-accent focus:outline-none">
+  <div id="force-password-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-brand-border shadow-2xl max-w-md w-full p-6 space-y-4 modal-enter">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+          <i data-lucide="key-round" class="w-5 h-5"></i>
         </div>
         <div>
-          <label class="block text-xs font-bold text-stone-700 mb-1">Confirmar Nueva Contraseña *</label>
-          <input type="password" id="confirmPasswordInput" required minlength="6" autocomplete="new-password" placeholder="Repite la nueva contraseña" class="w-full px-3 py-2 border rounded-xl text-xs bg-white focus:ring-2 focus:ring-brand-accent focus:outline-none">
+          <h2 class="text-base font-extrabold text-stone-900">Cambio de contraseña obligatorio</h2>
+          <p class="text-xs text-stone-600 mt-1 leading-relaxed">
+            Es tu primer acceso con esta cuenta. Por seguridad, debes establecer una contraseña nueva antes de continuar al panel.
+          </p>
+        </div>
+      </div>
+
+      <div id="pw-change-alert" class="hidden rounded-xl border px-3 py-2 text-xs font-semibold"></div>
+
+      <form id="changePasswordForm" onsubmit="handleFirstLoginPasswordChange(event)" class="space-y-3.5">
+        <div>
+          <label for="newPassword" class="block text-xs font-bold text-stone-700 mb-1">Nueva contraseña *</label>
+          <input type="password" id="newPassword" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres" class="w-full px-3 py-2 border rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-brand-dark/30">
+        </div>
+
+        <div>
+          <label for="confirmPassword" class="block text-xs font-bold text-stone-700 mb-1">Repetir nueva contraseña *</label>
+          <input type="password" id="confirmPassword" required minlength="6" autocomplete="new-password" placeholder="Escribe la misma contraseña" class="w-full px-3 py-2 border rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-brand-dark/30">
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="cancelFirstLoginSignOut()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200 transition-all">
-            Cerrar Sesión
+          <button type="button" onclick="cancelFirstLoginAndSignOut()" class="px-4 py-2 rounded-xl text-xs font-bold bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors">
+            Cerrar sesión
           </button>
-          <button type="submit" id="saveNewPasswordBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-brand-dark hover:bg-brand-hover text-white transition-all shadow-sm flex items-center gap-1.5">
-            <i data-lucide="check" class="w-3.5 h-3.5"></i> Guardar Contraseña
+          <button type="submit" id="savePasswordBtn" class="px-4 py-2 rounded-xl text-xs font-bold bg-brand-dark hover:bg-brand-hover text-white shadow transition-colors inline-flex items-center gap-1.5">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+            <span>Guardar y entrar</span>
           </button>
         </div>
       </form>
-
     </div>
   </div>
 
-  <footer class="text-xs text-white/70 font-medium">Tyto Alba Monitoreo — GER ©</footer>
+  <footer class="bg-white/90 backdrop-blur-md border-t py-4 mt-auto text-center text-xs text-stone-500 font-medium">
+    Tyto Alba Monitoreo — Firebase Cloud Mode
+  </footer>
 
   <script>
     const firebaseConfig = {
@@ -217,29 +165,50 @@
     const db = firebase.database();
 
     let pendingFirstLoginUser = null;
-    let isUpdatingPassword = false;
+    let isUpdatingFirstPassword = false;
 
-    function showForcePwAlert(msg, isError = true) {
-      const box = document.getElementById('force-pw-alert');
-      box.textContent = msg;
-      box.classList.remove('hidden', 'bg-rose-100', 'text-rose-800', 'bg-emerald-100', 'text-emerald-800');
-      box.classList.add(isError ? 'bg-rose-100' : 'bg-emerald-100', isError ? 'text-rose-800' : 'text-emerald-800');
+    function showLoginAlert(message, type = 'error') {
+      const el = document.getElementById('login-alert');
+      if (!el) return;
+      el.className = 'rounded-xl border px-3.5 py-2.5 text-xs font-semibold ' + (
+        type === 'error'
+          ? 'bg-rose-50 border-rose-200 text-rose-800'
+          : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+      );
+      el.textContent = message;
+      el.classList.remove('hidden');
+    }
+
+    function showPwAlert(message, type = 'error') {
+      const el = document.getElementById('pw-change-alert');
+      if (!el) return;
+      el.className = 'rounded-xl border px-3 py-2 text-xs font-semibold ' + (
+        type === 'error'
+          ? 'bg-rose-50 border-rose-200 text-rose-800'
+          : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+      );
+      el.textContent = message;
+      el.classList.remove('hidden');
     }
 
     function openForcePasswordModal(user) {
       pendingFirstLoginUser = user;
-      document.getElementById('forcePasswordForm').reset();
-      document.getElementById('force-pw-alert').classList.add('hidden');
-      document.getElementById('forcePasswordModal').classList.remove('hidden');
+      document.getElementById('changePasswordForm').reset();
+      document.getElementById('pw-change-alert').classList.add('hidden');
+      const modal = document.getElementById('force-password-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
       if (typeof lucide !== 'undefined') lucide.createIcons();
-      setTimeout(() => document.getElementById('newPasswordInput').focus(), 50);
+      setTimeout(() => document.getElementById('newPassword').focus(), 60);
     }
 
     function closeForcePasswordModal() {
-      document.getElementById('forcePasswordModal').classList.add('hidden');
+      const modal = document.getElementById('force-password-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
     }
 
-    async function cancelFirstLoginSignOut() {
+    async function cancelFirstLoginAndSignOut() {
       pendingFirstLoginUser = null;
       closeForcePasswordModal();
       try {
@@ -249,12 +218,13 @@
       }
     }
 
-    async function checkFirstLoginRequired(user) {
+    async function requiresPasswordChangeOnFirstLogin(user) {
       if (!user) return false;
       const userRef = db.ref('usuarios/' + user.uid);
       const snap = await userRef.once('value');
       const profile = snap.val();
 
+      // Si no existe registro en usuarios/{uid}, es la primera vez: creamos el registro exigiendo cambio de contraseña
       if (!profile) {
         await userRef.set({
           email: user.email || '',
@@ -265,38 +235,73 @@
         return true;
       }
 
-      return profile.mustChangePassword === true || profile.firstLoginCompleted === false;
+      if (profile.mustChangePassword === true) return true;
+      if (profile.firstLoginCompleted === false) return true;
+      return false;
     }
 
-    async function handleFirstLoginPasswordUpdate(e) {
-      e.preventDefault();
-      const user = pendingFirstLoginUser || auth.currentUser;
-      const newPass = document.getElementById('newPasswordInput').value;
-      const confirmPass = document.getElementById('confirmPasswordInput').value;
-      const currentLoginPass = document.getElementById('password').value;
-      const saveBtn = document.getElementById('saveNewPasswordBtn');
+    async function handleLogin(event) {
+      event.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const submitBtn = document.getElementById('loginSubmitBtn');
 
-      document.getElementById('force-pw-alert').classList.add('hidden');
+      document.getElementById('login-alert').classList.add('hidden');
+      submitBtn.disabled = true;
+
+      try {
+        const cred = await auth.signInWithEmailAndPassword(email, password);
+        const user = cred.user;
+        const needsChange = await requiresPasswordChangeOnFirstLogin(user);
+
+        if (needsChange) {
+          submitBtn.disabled = false;
+          openForcePasswordModal(user);
+          return;
+        }
+
+        window.location.href = 'dashboard.html';
+      } catch (err) {
+        submitBtn.disabled = false;
+        let msg = 'No se pudo iniciar sesión. Verifica el correo y la contraseña.';
+        if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+          msg = 'Correo o contraseña incorrectos.';
+        } else if (err.code === 'auth/too-many-requests') {
+          msg = 'Demasiados intentos fallidos. Espera unos minutos e inténtalo de nuevo.';
+        }
+        showLoginAlert(msg, 'error');
+      }
+    }
+
+    async function handleFirstLoginPasswordChange(event) {
+      event.preventDefault();
+      const user = pendingFirstLoginUser || auth.currentUser;
+      const newPass = document.getElementById('newPassword').value;
+      const confirmPass = document.getElementById('confirmPassword').value;
+      const currentLoginPass = document.getElementById('loginPassword').value;
+      const saveBtn = document.getElementById('savePasswordBtn');
+
+      document.getElementById('pw-change-alert').classList.add('hidden');
 
       if (!user) {
-        showForcePwAlert('La sesión ha expirado. Vuelve a iniciar sesión.');
+        showPwAlert('La sesión ha caducado. Vuelve a iniciar sesión.', 'error');
         return;
       }
       if (newPass.length < 6) {
-        showForcePwAlert('La contraseña debe tener al menos 6 caracteres.');
+        showPwAlert('La contraseña debe tener al menos 6 caracteres.', 'error');
         return;
       }
       if (newPass !== confirmPass) {
-        showForcePwAlert('Las contraseñas no coinciden.');
+        showPwAlert('Las dos contraseñas no coinciden.', 'error');
         return;
       }
       if (currentLoginPass && newPass === currentLoginPass) {
-        showForcePwAlert('Escribe una contraseña distinta a la contraseña inicial.');
+        showPwAlert('Elige una contraseña diferente a la inicial.', 'error');
         return;
       }
 
       saveBtn.disabled = true;
-      isUpdatingPassword = true;
+      isUpdatingFirstPassword = true;
 
       try {
         await user.updatePassword(newPass);
@@ -304,181 +309,39 @@
           email: user.email || '',
           mustChangePassword: false,
           firstLoginCompleted: true,
-          passwordChangedAt: new Date().toISOString()
+          passwordUpdatedAt: new Date().toISOString()
         });
 
-        showForcePwAlert('¡Contraseña actualizada! Redirigiendo...', false);
+        showPwAlert('Contraseña actualizada correctamente. Redirigiendo al panel...', 'success');
         setTimeout(() => {
           window.location.href = 'dashboard.html';
         }, 700);
       } catch (err) {
         saveBtn.disabled = false;
-        isUpdatingPassword = false;
-        let msg = 'No se pudo cambiar la contraseña: ' + err.message;
+        isUpdatingFirstPassword = false;
+        let msg = 'No se pudo actualizar la contraseña: ' + err.message;
         if (err.code === 'auth/requires-recent-login') {
           msg = 'Por seguridad, vuelve a iniciar sesión e inténtalo de nuevo.';
         } else if (err.code === 'auth/weak-password') {
-          msg = 'La contraseña es demasiado débil (mínimo 6 caracteres).';
+          msg = 'La contraseña es demasiado débil (usa al menos 6 caracteres).';
         }
-        showForcePwAlert(msg);
+        showPwAlert(msg, 'error');
       }
     }
 
     auth.onAuthStateChanged(async user => {
-      if (!user || isUpdatingPassword) return;
+      if (!user || isUpdatingFirstPassword) return;
       try {
-        const needsChange = await checkFirstLoginRequired(user);
+        const needsChange = await requiresPasswordChangeOnFirstLogin(user);
         if (needsChange) {
           openForcePasswordModal(user);
         } else {
           window.location.href = 'dashboard.html';
         }
       } catch (err) {
-        console.error('Error al verificar primer acceso:', err);
+        console.error('Error comprobando estado de primer acceso:', err);
       }
     });
-
-    function togglePasswordVisibility() {
-      const passInput = document.getElementById('password');
-      const icon = document.getElementById('togglePassIcon');
-      if (passInput.type === 'password') {
-        passInput.type = 'text';
-        icon.setAttribute('data-lucide', 'eye-off');
-      } else {
-        passInput.type = 'password';
-        icon.setAttribute('data-lucide', 'eye');
-      }
-      lucide.createIcons();
-    }
-
-    function showAlert(msg, isError = true) {
-      const alertBox = document.getElementById('login-alert');
-      alertBox.textContent = msg;
-      alertBox.classList.remove('hidden', 'bg-rose-100', 'text-rose-800', 'bg-emerald-100', 'text-emerald-800');
-      if (isError) {
-        alertBox.classList.add('bg-rose-100', 'text-rose-800');
-      } else {
-        alertBox.classList.add('bg-emerald-100', 'text-emerald-800');
-      }
-    }
-
-    async function handleLogin(e) {
-      e.preventDefault();
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('password').value;
-      const btn = document.getElementById('loginBtn');
-
-      btn.disabled = true;
-      btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Verificando...';
-      lucide.createIcons();
-
-      try {
-        const cred = await auth.signInWithEmailAndPassword(email, password);
-        const needsChange = await checkFirstLoginRequired(cred.user);
-
-        if (needsChange) {
-          btn.disabled = false;
-          btn.innerHTML = '<i data-lucide="log-in" class="w-4 h-4"></i> Entrar al Sistema';
-          lucide.createIcons();
-          openForcePasswordModal(cred.user);
-          return;
-        }
-
-        showAlert('¡Acceso correcto! Redirigiendo...', false);
-        setTimeout(() => { window.location.href = 'dashboard.html'; }, 800);
-      } catch (err) {
-        btn.disabled = false;
-        btn.innerHTML = '<i data-lucide="log-in" class="w-4 h-4"></i> Entrar al Sistema';
-        lucide.createIcons();
-        showAlert('El usuario o la contraseña no son válidos.');
-      }
-    }
-
-    function sendPasswordReset() {
-      const email = document.getElementById('email').value.trim();
-      if (!email) {
-        showAlert('Introduce tu correo en el campo de texto para enviarte el enlace de recuperación.');
-        return;
-      }
-      auth.sendPasswordResetEmail(email)
-        .then(() => {
-          showAlert('Se ha enviado un correo con instrucciones para restablecer tu contraseña.', false);
-        })
-        .catch(err => {
-          showAlert('Error al solicitar restablecimiento: ' + err.message);
-        });
-    }
-
-    function openAdminModal() {
-      document.getElementById('adminModal').classList.remove('hidden');
-    }
-
-    function closeAdminModal() {
-      document.getElementById('adminModal').classList.add('hidden');
-      document.getElementById('contactAdminForm').reset();
-      document.getElementById('modal-alert').classList.add('hidden');
-    }
-
-    function handleSendAdminRequest(e) {
-      e.preventDefault();
-      const name = document.getElementById('reqName').value.trim();
-      const email = document.getElementById('reqEmail').value.trim();
-      const message = document.getElementById('reqMessage').value.trim();
-      const modalAlert = document.getElementById('modal-alert');
-      const btn = document.getElementById('sendReqBtn');
-
-      btn.disabled = true;
-      btn.innerHTML = 'Enviando...';
-
-      const requestData = {
-        name: name,
-        email: email,
-        message: message,
-        date: new Date().toISOString(),
-        targetAdmin: 'almarero@gmail.com'
-      };
-
-      // 1. Guardar en Firebase Realtime Database
-      db.ref('solicitudes_acceso').push(requestData, err => {
-        if (err) {
-          btn.disabled = false;
-          btn.innerHTML = '<i data-lucide="send" class="w-3.5 h-3.5"></i> Enviar Solicitud';
-          lucide.createIcons();
-          modalAlert.classList.remove('hidden');
-          modalAlert.classList.add('bg-rose-100', 'text-rose-800');
-          modalAlert.textContent = 'Error al guardar la solicitud: ' + err.message;
-          return;
-        }
-
-        // 2. Enviar notificación por correo con EmailJS a almarero@gmail.com
-        const templateParams = {
-          to_email: 'almarero@gmail.com',
-          from_name: name,
-          from_email: email,
-          message: message
-        };
-
-        emailjs.send('service_2o87icf', 'template_36ze9ur', templateParams)
-          .then(() => {
-            btn.disabled = false;
-            btn.innerHTML = '<i data-lucide="send" class="w-3.5 h-3.5"></i> Enviar Solicitud';
-            lucide.createIcons();
-            modalAlert.classList.remove('hidden');
-            modalAlert.classList.add('bg-emerald-100', 'text-emerald-800');
-            modalAlert.textContent = '¡Solicitud enviada a almarero@gmail.com!';
-            setTimeout(() => { closeAdminModal(); }, 1800);
-          })
-          .catch(error => {
-            btn.disabled = false;
-            btn.innerHTML = '<i data-lucide="send" class="w-3.5 h-3.5"></i> Enviar Solicitud';
-            lucide.createIcons();
-            modalAlert.classList.remove('hidden');
-            modalAlert.classList.add('bg-emerald-100', 'text-emerald-800');
-            modalAlert.textContent = '¡Solicitud registrada correctamente en la base de datos!';
-            setTimeout(() => { closeAdminModal(); }, 1800);
-          });
-      });
-    }
 
     window.addEventListener('DOMContentLoaded', () => {
       if (typeof lucide !== 'undefined') lucide.createIcons();
