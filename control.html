@@ -291,9 +291,34 @@
             <label class="block text-xs font-bold text-stone-600 mb-1">Actividad en Cámara de Fototrampeo</label>
             <select id="cameraActivity" onchange="onCameraActivityChange()" class="w-full px-3 py-2 border rounded-xl text-xs bg-white font-semibold">
               <option value="">Sin especificar</option>
-              <option value="Se ven lechuzas en posadero">Se ven lechuzas en posadero</option>
-              <option value="Entran dentro del nido">Entran dentro del nido</option>
-              <option value="Se visita por lechuzas">Se visita por lechuzas</option>
+              <option value="Solo falsas alarmas / sin fauna">Solo falsas alarmas / sin fauna</option>
+              <optgroup label="Lechuzas (Tyto alba)">
+                <option value="Se ven lechuzas en posadero">Se ven lechuzas en posadero</option>
+                <option value="Entran dentro del nido">Entran dentro del nido</option>
+                <option value="Se visita por lechuzas">Se visita por lechuzas</option>
+                <option value="Aporte de comida / presa">Aporte de comida / presa</option>
+                <option value="Cebado / alimentación de pollos">Cebado / alimentación de pollos</option>
+                <option value="Cortejo / cópula / emparejamiento">Cortejo / cópula / emparejamiento</option>
+                <option value="Asomándose / salida de pollos (volantones)">Asomándose / salida de pollos (volantones)</option>
+                <option value="Defensa territorial / disputa">Defensa territorial / disputa</option>
+              </optgroup>
+              <optgroup label="Otros mamíferos">
+                <option value="Gato">Gato</option>
+                <option value="Gineta">Gineta</option>
+                <option value="Zorro">Zorro</option>
+                <option value="Comadreja / garduña / tejón">Comadreja / garduña / tejón</option>
+                <option value="Roedores / micromamíferos">Roedores / micromamíferos</option>
+                <option value="Murciélagos">Murciélagos</option>
+              </optgroup>
+              <optgroup label="Otras aves">
+                <option value="Otras aves rapaces">Otras aves rapaces</option>
+                <option value="Otras aves">Otras aves</option>
+              </optgroup>
+              <optgroup label="Incidencias y otros">
+                <option value="Posible depredación / intrusión">Posible depredación / intrusión</option>
+                <option value="Personas / ganado / maquinaria">Personas / ganado / maquinaria</option>
+                <option value="Otro animal">Otro animal</option>
+              </optgroup>
             </select>
           </div>
         </div>
@@ -745,7 +770,7 @@
 
         const tabsHtml = sortedYears.map(y => {
           const active = selectedHistoryYear === y;
-          return `<button type="button" onclick="selectHistoryYearTab('${y}')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all ${active ? 'bg-brand-accent text-white' : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'}">${y} (${byYear[y].length})</button>`;
+          return `<button type="button" onclick="selectHistoryYearTab('${y}')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all ${active ? 'bg-brand-dark text-white' : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'}">${y} (${byYear[y].length})</button>`;
         }).join('');
 
         let html = `
@@ -753,7 +778,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-1.5">
                 ${tabsHtml}
-                <button type="button" onclick="selectHistoryYearTab('ALL')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${selectedHistoryYear === 'ALL' ? 'bg-brand-dark text-white' : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'}">Todos (${activeAdults.length})</button>
+                <button type="button" onclick="selectHistoryYearTab('ALL')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${selectedHistoryYear === 'ALL' ? 'bg-brand-accent text-white' : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'}">Todos (${activeAdults.length})</button>
               </div>
               <span class="text-[10px] font-bold text-stone-400 uppercase">Por año</span>
             </div>
